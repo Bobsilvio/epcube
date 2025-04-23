@@ -1,0 +1,245 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "token": "EPCUBE Token"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "token": "EPCUBE Token",
+          "scan_interval": "Data update frequency",
+          "scale_power": "Multiply power values (*1000)",
+          "enable_total": "Enable all total sensors",
+          "enable_annual": "Enable all annual sensors",
+          "enable_monthly": "Enable all monthly sensors"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "devid": {
+        "name": "EPCUBE ID"
+      },
+      "status": {
+        "name": "General Status"
+      },
+      "workstatus": {
+        "name": "Work Status"
+      },
+      "batterysoc": {
+        "name": "Battery SOC"
+      },
+      "batterycurrentelectricity": {
+        "name": "Battery Current Energy"
+      },
+      "gridpowerfailurenum": {
+        "name": "Grid Power Failures"
+      },
+      "offgridpowersupplytime": {
+        "name": "Offgrid Supply Time"
+      },
+      "gridpower": {
+        "name": "Grid Power"
+      },
+      "gridelectricity": {
+        "name": "Grid Energy"
+      },
+      "solarpower": {
+        "name": "Solar Power"
+      },
+      "solarelectricity": {
+        "name": "Solar Energy"
+      },
+      "solardcelectricity": {
+        "name": "Solar DC Energy"
+      },
+      "solaracelectricity": {
+        "name": "Solar AC Energy"
+      },
+      "generatorpower": {
+        "name": "Generator Power"
+      },
+      "generatorelectricity": {
+        "name": "Generator Energy"
+      },
+      "evpower": {
+        "name": "EV Power"
+      },
+      "evelectricity": {
+        "name": "EV Energy"
+      },
+      "nonbackuppower": {
+        "name": "Non Backup Power"
+      },
+      "nonbackupelectricity": {
+        "name": "Non Backup Energy"
+      },
+      "backuppower": {
+        "name": "Home Power"
+      },
+      "backupelectricity": {
+        "name": "Home Energy"
+      },
+      "selfhelprate": {
+        "name": "EPCUBE Contribution Rate"
+      },
+      "isalert": {
+        "name": "Alert Status"
+      },
+      "isfault": {
+        "name": "Fault Status"
+      },
+      "defcreatetime": {
+        "name": "Default Creation Time"
+      },
+      "deftimezone": {
+        "name": "Device Timezone"
+      },
+      "fromcreatetime": {
+        "name": "Creation Time"
+      },
+      "fromtimezone": {
+        "name": "Local Timezone"
+      },
+      "fromtype": {
+        "name": "Source Type"
+      },
+      "systemstatus": {
+        "name": "System Status"
+      },
+      "backuptype": {
+        "name": "Home Backup Type"
+      },
+      "gridlight": {
+        "name": "Grid Light"
+      },
+      "generatorlight": {
+        "name": "Generator Light"
+      },
+      "evlight": {
+        "name": "EV Light"
+      },
+      "ressnumber": {
+        "name": "Battery Count"
+      },
+      "isnewdevice": {
+        "name": "Is New Device"
+      },
+      "version": {
+        "name": "Firmware Version"
+      },
+      "payloadversion": {
+        "name": "Payload Version"
+      },
+      "gridtotalpower": {
+        "name": "Total Grid Power"
+      },
+      "gridhalfpower": {
+        "name": "Half Grid Power"
+      },
+      "solarflow": {
+        "name": "Solar Flow"
+      },
+      "generatorflowpower": {
+        "name": "Generator Flow Power"
+      },
+      "evflowpower": {
+        "name": "EV Flow Power"
+      },
+      "nonbackupflowpower": {
+        "name": "Non Backup Flow Power"
+      },
+      "backupflowpower": {
+        "name": "Home Flow Power"
+      },
+      "backuploadsmode": {
+        "name": "Home Upload Mode"
+      },
+      "faultwarningtype": {
+        "name": "Fault Warning Type"
+      },
+      "off_on_grid_hint": {
+        "name": "Off/On Grid Hint"
+      },
+      "weatherwatch": {
+        "name": "Weather Watch"
+      },
+      "onlysave": {
+        "name": "Save Only"
+      },
+      "backuppowerreservesoc": {
+        "name": "Home Reserve SOC"
+      },
+      "selfconsumptioinreservesoc": {
+        "name": "Self-Consumption Reserve SOC"
+      },
+      "allowchargingxiagrid": {
+        "name": "Allow Charging from Grid"
+      },
+      "activeweek": {
+        "name": "Active Weeks"
+      },
+      "activeweeknonworkday": {
+        "name": "Inactive Weeks"
+      },
+      "daylightsavingtime": {
+        "name": "Daylight Saving Time"
+      },
+      "daylightactiveweek": {
+        "name": "Daylight Active Week"
+      },
+      "daylightactiveweeknonworkday": {
+        "name": "Daylight Inactive Week"
+      },
+      "evchargerreservesoc": {
+        "name": "EV Charger Reserve SOC"
+      },
+      "daytype": {
+        "name": "Day Type"
+      },
+      "isdaylightsaving": {
+        "name": "Is Daylight Saving"
+      },
+      "activationdata": {
+        "name": "Activation Date"
+      },
+      "warrantydata": {
+        "name": "Warranty Expiry"
+      },
+      "modeltype": {
+        "name": "EPCUBE Model"
+      },
+      "batterycapacity": {
+        "name": "Battery Capacity"
+      },
+      "gridelectricityfrom": {
+        "name": "Grid Import Energy"
+      },
+      "gridelectricityto": {
+        "name": "Grid Export Energy"
+      },
+      "treenum": {
+        "name": "Trees Saved"
+      },
+      "coal": {
+        "name": "Coal Saved"
+      },
+      "hasvalue": {
+        "name": "Has Value"
+      },
+      "solaracpower": {
+        "name": "Solar AC Power"
+      },
+      "solardcpower": {
+        "name": "Solar DC Power"
+      }
+    }
+  }
+}
