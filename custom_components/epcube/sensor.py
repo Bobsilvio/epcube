@@ -138,6 +138,12 @@ def generate_sensors(data, enable_total=False, enable_annual=False, enable_month
         # Diagnostici meno utili
         "toutype", "systemspecialworkmode", "devtype",
         "heatpumpsettingspermission", "homeconnectauth",
+        # Pacchetto TOU strutturato del nuovo editor EU (firmware gateway V1.3.0):
+        # offPeak/peak/midPeak come oggetti {startTime,endTime,price} + forced
+        # charge/discharge + activeWeek, tutto in un dump JSON. Ridondante coi
+        # sensori peaktimelist/midpeaktimelist/offpeaktimelist/activeweek già puliti.
+        "weekdayschedule", "weekendschedule",
+        "weekdayscheduledaylight", "weekendscheduledaylight",
         # Flag interni dell'app e funzioni solo per la California (JA12/Title 24)
         "id", "filters", "toucurrenttimes", "tousettings",
         "hasev", "hasgenerator", "newapptou", "dynamicpricetips",
