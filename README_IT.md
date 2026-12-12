@@ -7,196 +7,219 @@
 
 🇬🇧 [English version](README.md)
 
-Porta in Home Assistant il tuo accumulo **EP Cube** (Canadian Solar): batteria, fotovoltaico, rete e consumi di casa, con gli stessi comandi dell'app ufficiale. Usa lo stesso cloud dell'app, quindi sul gateway non va installato nulla.
+Porta in Home Assistant il tuo accumulo **EP Cube** (Canadian Solar): batteria, fotovoltaico, rete e consumi di casa, con gli stessi comandi dell'app ufficiale. Usa il cloud dell'app, quindi sul gateway non va installato nulla.
 
 ---
 
 ## Indice
 
-- [Funzionalità](#funzionalità)
-- [Requisiti](#requisiti)
-- [Installazione](#installazione)
-- [Configurazione](#configurazione)
-- [Comandi](#comandi)
-  - [Tariffazione (fasce orarie)](#tariffazione-fasce-orarie)
-  - [Tariffa dinamica](#tariffa-dinamica)
-  - [Override batteria](#override-batteria)
-  - [Aggiornamento firmware](#aggiornamento-firmware)
-- [Dashboard Energia](#dashboard-energia)
-- [Automazioni e azioni](#automazioni-e-azioni)
-- [Sensori](#sensori)
-- [Note di compatibilità](#note-di-compatibilità)
-- [Risoluzione problemi](#risoluzione-problemi)
-- [Sostieni il progetto](#sostieni-il-progetto)
+1. [Funzionalità](#funzionalità)
+2. [Requisiti](#requisiti)
+3. [Installazione](#installazione)
+4. [Configurazione](#configurazione)
+5. [Comandi](#comandi)
+6. [Tariffazione (fasce orarie)](#tariffazione-fasce-orarie)
+7. [Tariffa dinamica](#tariffa-dinamica)
+8. [Override batteria](#override-batteria)
+9. [Aggiornamento firmware](#aggiornamento-firmware)
+10. [Dashboard Energia](#dashboard-energia)
+11. [Azioni e automazioni](#azioni-e-automazioni)
+12. [Sensori](#sensori)
+13. [Compatibilità](#compatibilità)
+14. [Risoluzione problemi](#risoluzione-problemi)
+15. [Sostieni il progetto](#sostieni-il-progetto)
 
 ---
 
 ## Funzionalità
 
-- 📊 **Dati live ogni 5 secondi**: potenza di fotovoltaico, rete, batteria e casa, SoC, presenza rete
-- 🔋 **Energia batteria misurata**: carica e scarica di oggi e totali, pronte per la dashboard Energia
-- 🎛️ **Controllo completo senza YAML**: modalità, riserve, ricarica da rete, modalità invernale, vigilanza meteo
-- 🕒 **Fasce della Tariffazione** scritte come testo (`08:00-13:00, 20:00-23:00`)
-- ⚡ **Override batteria**: forza carica, forza scarica o mantieni per un certo tempo, con ripristino automatico
-- 💶 **Tariffa dinamica** con prezzo target di acquisto e di vendita (account EU / UK che la prevedono)
-- 🛰️ **Aggiornamenti firmware installati da Home Assistant**, con controlli di sicurezza
-- 🩺 **Diagnostica**: avvisi e guasti, blackout, Wi-Fi, meteo
-- 🌍 Server EU (compreso UK), US e JP, traduzioni italiano e inglese
+| | |
+|---|---|
+| 📊 **Dati live** | Potenza di fotovoltaico, rete, batteria e casa, SoC, presenza rete, ogni 5 s |
+| 🔋 **Energia batteria misurata** | Carica e scarica di oggi e totali, pronte per la dashboard Energia |
+| 🎛️ **Impostazioni dell'app** | Modalità, riserve, ricarica da rete, modalità invernale, vigilanza meteo, luce indicatore… |
+| 🕒 **Tariffazione** | Fasce feriali scritte come testo (`08:00-13:00, 20:00-23:00`) più un prezzo per tipo; weekend e ora legale via azione |
+| ⚡ **Override batteria** | Forza carica, forza scarica o mantieni per un certo tempo, con ripristino automatico |
+| 💶 **Tariffa dinamica** | Prezzo target di acquisto e di vendita (account che la prevedono) |
+| 🛰️ **Firmware** | Vedi e installa gli aggiornamenti da Home Assistant, con controlli di sicurezza |
+| 🩺 **Diagnostica** | Avvisi, guasti, blackout, Wi-Fi, meteo, file diagnostico scaricabile |
+| 🌍 **Regioni** | EU (compreso UK), US, JP · italiano e inglese |
 
 ---
 
 ## Requisiti
 
 - Home Assistant **2024.8** o successivo
-- Un **account dell'app EP Cube** (email e password) con l'impianto già configurato nell'app
+- Un **account dell'app EP Cube** con l'impianto già configurato nell'app
 - La **regione** dell'account: EU (Europa e UK), US o JP. Un account esiste in una sola regione
 
 ---
 
 ## Installazione
 
-### HACS (consigliato)
+**HACS (consigliato)**
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bobsilvio&repository=epcube&category=integration)
 
-1. In HACS aggiungi il repository personalizzato `https://github.com/Bobsilvio/epcube` (tipo *Integrazione*)
+1. HACS → repository personalizzati → `https://github.com/Bobsilvio/epcube` (tipo *Integrazione*)
 2. Installa **EPCube** e riavvia Home Assistant
 
-### Manuale
-
-Copia `custom_components/epcube` nella cartella `custom_components` della configurazione di Home Assistant e riavvia.
+**Manuale**: copia `custom_components/epcube` in `config/custom_components` e riavvia.
 
 ---
 
 ## Configurazione
 
 1. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → EP Cube**
-2. Scegli la regione e inserisci **email e password dell'app EP Cube**
+2. Scegli **Email e password** (consigliato), la regione e inserisci le credenziali dell'app
 
-L'accesso si rinnova da solo: non serve mai incollare un token.
+Home Assistant accede da solo e rinnova il token quando scade. Resta disponibile *Incolla un token*, ma un token incollato non si rinnova: quando scade, Home Assistant chiede email e password.
 
-Da **⋮ → Opzioni** puoi cambiare l'intervallo di lettura (predefinito 5 secondi) e attivare i contatori annuali, mensili e totali.
+**Opzioni** (**⋮ → Opzioni**): intervallo di lettura (predefinito 5 s), credenziali e contatori annuali / mensili / totali (spenti di default).
 
-### Ogni quanto si aggiornano i valori
-
-| Dato | Frequenza |
+| Dato | Aggiornamento |
 |---|---|
-| Potenze (fotovoltaico, rete, casa, batteria), SoC, presenza rete | ogni 5 s (o quanto impostato) |
-| Energia di oggi e di ieri, modalità, riserve, fasce orarie | ogni 5 s |
-| **Carica e scarica batteria** | ogni 10 minuti |
-| Firmware, avvisi e guasti, blackout, meteo, Wi-Fi | ogni 15 minuti, o subito con **Controlla aggiornamenti** |
+| Potenze, SoC, presenza rete, energia di oggi, modalità, riserve, fasce orarie | ogni 5 s (o l'intervallo scelto) |
+| Carica / scarica batteria | ogni 10 min |
+| Firmware, avvisi, guasti, blackout, meteo, Wi-Fi | ogni 15 min, o subito con **Controlla aggiornamenti** |
 
 ---
 
 ## Comandi
 
-Tutti i comandi sono nella pagina del dispositivo (**Impostazioni → Dispositivi e servizi → EP Cube**, sezione *Configurazione*) e si possono mettere in qualsiasi dashboard.
+Nella pagina del dispositivo (**Impostazioni → Dispositivi e servizi → EP Cube**, sezione *Configurazione*). Le impostazioni che il tuo impianto non ha non vengono create o risultano non disponibili, come nell'app.
 
 | Entità | Cosa fa |
 |---|---|
-| **Modalità** | Autoconsumo, Tariffazione, Backup, e Tariffa dinamica se l'account la prevede |
-| **Riserva SOC autoconsumo** | In Autoconsumo la batteria non scende mai sotto questo livello |
-| **Riserva SOC back-up** | In Backup la batteria tiene questa carica per i blackout |
-| **Consentire la ricarica tramite rete** | Permette di caricare la batteria dalla rete (Tariffazione e Backup) |
-| **Orari costo alto / normale / basso** e **Prezzo …** | Le fasce della Tariffazione, [vedi sotto](#tariffazione-fasce-orarie) |
-| **Prezzo target / Prezzo target di vendita** | Soglie della tariffa dinamica, [vedi sotto](#tariffa-dinamica) |
-| **Override batteria** | Forza carica, forza scarica o mantieni, [vedi sotto](#override-batteria) |
-| **Modalità invernale**, **Vigilanza meteo**, **Luce indicatore**, … | Gli stessi interruttori delle impostazioni dell'app |
-| **Aggiornamento firmware** | Mostra il firmware installato e quello disponibile e lo installa, [vedi sotto](#aggiornamento-firmware) |
-| **Controlla aggiornamenti** | Rilegge subito firmware, avvisi e blackout |
+| **Modalità** | Autoconsumo · Tariffazione · Backup · Tariffa dinamica (se l'account la prevede) |
+| **Riserva SOC autoconsumo** / **Riserva SOC back-up** | Livello minimo della batteria in ciascuna modalità |
+| **SOC dinamico** | La riserva della modalità attiva |
+| **Consentire la ricarica tramite rete** | La batteria può caricarsi dalla rete (Tariffazione, Backup) |
+| **Orari costo alto / normale / basso** e **Prezzo …** | Fasce della [Tariffazione](#tariffazione-fasce-orarie) |
+| **Prezzo target** / **Prezzo target di vendita** | Soglie della [Tariffa dinamica](#tariffa-dinamica) |
+| **Override batteria**, **SoC obiettivo override**, **Durata override** | [Override batteria](#override-batteria) |
+| **Modalità invernale** + **SoC obiettivo modalità invernale** | Protegge la batteria d'inverno (solo dove l'app la mostra) |
+| **SoC sleep mode** | Livello a cui il sistema va in basso consumo |
+| **Notifica off-grid** + **SoC notifica off-grid** | Notifica dell'app durante i blackout |
+| **SoC riserva EV/grandi carichi** | Riserva per l'uscita EV / grandi carichi |
+| **Vigilanza meteo**, **Luce indicatore**, **Aggiornamento remoto del firmware** | Gli stessi interruttori dell'app |
+| **Aggiornamento firmware** | Firmware installato / disponibile, [installazione](#aggiornamento-firmware) |
+| **Controlla aggiornamenti** | Legge subito firmware, avvisi e blackout |
 
-Cambiare un valore non azzera mai gli altri: ogni scrittura rimanda l'intera configurazione, come fa l'app. Se l'installatore ha bloccato una funzione (ad esempio la ricarica da rete), l'entità segnala l'errore invece di fingere che abbia funzionato.
+Ogni scrittura rimanda la configurazione completa, come fa l'app: cambiare un valore non azzera gli altri. Se l'installatore ha bloccato una funzione, l'entità mostra un errore invece di fingere che abbia funzionato.
 
-### Tariffazione (fasce orarie)
+---
+
+## Tariffazione (fasce orarie)
 
 La batteria si carica quando l'energia costa poco e alimenta la casa quando costa tanto.
 
-1. Per ogni tipo di fascia (costo alto, normale, basso) scrivi gli orari in **Orari …**, separati da virgola:
+### Dall'interfaccia (giorni feriali)
 
-   ```
-   08:00-13:00, 20:00-23:00
-   ```
-
-   Al massimo 3 fasce per tipo. Per togliere tutte le fasce di un tipo, svuota la casella. Una fascia che finisce a mezzanotte si può scrivere `23:00-00:00`: viene inviata come `23:00-23:59`, come fa l'app.
-2. Se vuoi, imposta il prezzo in **Prezzo …** (vale per tutte le fasce di quel tipo).
-3. Scegli **Modalità → Tariffazione**.
-
-Salvare orari e prezzi **non** cambia modalità: puoi prepararli prima e passare alla Tariffazione quando vuoi.
-
-Queste entità riguardano i giorni feriali (lunedì–venerdì). Le fasce del fine settimana e dell'ora legale si impostano dall'app o con l'azione `epcube.set_tou_schedule` ([esempi](ESEMPI_TOU_SERVICE.md)).
-
-> Se il tuo EP Cube usa i **piani stagionali** dell'app (firmware 4.0.8 o successivo), queste entità risultano non disponibili e la Tariffazione si configura solo dall'app.
-
-### Tariffa dinamica
-
-Disponibile quando l'app EP Cube la offre per il tuo account (UK e alcuni mercati EU).
-
-1. Configura la tariffa una volta nell'app EP Cube
-2. Se vuoi, regola **Prezzo target** (acquisto) e **Prezzo target di vendita** da Home Assistant
-3. Scegli **Modalità → Tariffa dinamica**
-
-Se il cloud non riporta il prezzo target, Home Assistant prova comunque il cambio e mostra un errore chiaro solo se il server lo rifiuta.
-
-### Override batteria
-
-Forza la batteria per un certo tempo, ad esempio per tenerla carica prima di un temporale.
-
-1. Imposta **SoC obiettivo override** e **Durata override** (minuti; 0 = finché non annulli)
-2. Scegli cosa fare in **Override batteria**:
-
-| Scelta | Cosa succede |
+| Entità | Contenuto |
 |---|---|
-| **Forza carica** | Smette di scaricare e carica dal fotovoltaico fino al SoC obiettivo (non dalla rete) |
-| **Forza scarica** | La batteria può alimentare la casa fino al SoC obiettivo |
-| **Mantieni** | La batteria resta al livello attuale |
+| **Orari costo alto**, **Orari costo normale**, **Orari costo basso** | Le fasce, es. `08:00-13:00, 20:00-23:00` |
+| **Prezzo costo alto**, **Prezzo costo normale**, **Prezzo costo basso** | Prezzo al kWh, uguale per tutte le fasce di quel tipo |
+
+1. Scrivi gli orari di ogni tipo: fino a **3 fasce**, separate da virgola. Casella vuota = nessuna fascia di quel tipo
+2. Imposta i prezzi (facoltativo). Un prezzo scelto prima degli orari viene ricordato e applicato alla prima fascia
+3. **Modalità → Tariffazione**
+
+Salvare fasce o prezzi **non cambia mai modalità**: preparali e passa alla Tariffazione quando vuoi. Una fascia che finisce a mezzanotte si scrive `23:00-00:00` (viene inviata come `23:59`, come fa l'app).
+
+### Weekend, ora legale, giorni attivi
+
+Non sono nell'interfaccia: usa l'azione `epcube.set_tou_schedule`. Qui ogni fascia è `"HH:MM_HH:MM_prezzo"`:
+
+```yaml
+action: epcube.set_tou_schedule
+data:
+  peak_times: ["08:00_13:00_0.31", "20:00_23:00_0.31"]
+  off_peak_times: ["00:00_08:00_0.15", "23:00_24:00_0.15"]
+  active_week: [1, 2, 3, 4, 5]
+  off_peak_times_non_workday: ["00:00_24:00_0.15"]
+  active_week_non_workday: [6, 7]
+  switch_to_mode: false   # salva soltanto, la modalità resta quella attuale
+```
+
+Altri campi: `mid_peak_times(_non_workday)`, `daylight_*_times`, `daylight_active_week(_non_workday)`, `daylight_saving_time`, `self_consumption_reserve_soc`, `allow_charging_from_grid`. Altri esempi in [ESEMPI_TOU_SERVICE.md](ESEMPI_TOU_SERVICE.md).
+
+### Leggere la programmazione
+
+I sensori **Fascia costo alto / normale / basso** (giorni lavorativi, fine settimana, ora legale) e **Giorni lavorativi TOU** mostrano cosa c'è davvero sul cloud, comprese le fasce impostate dall'app. Le copie JSON grezze del nuovo editor dell'app (`weekdaySchedule`…) esistono ma sono disattivate di default.
+
+### Da sapere
+
+- Le scritture aggiornano sia le liste piatte delle fasce sia il **piano strutturato** che il firmware V1.3.x applica davvero, mantenendo il formato prezzo usato dal gateway
+- Le **fasce di carica/scarica forzata** (con SoC e potenza, firmware monofase recenti) si impostano dall'app; Home Assistant non le tocca
+- **Account US con piani stagionali** (app US, firmware 4.0.8+ o trifase): le entità delle fasce sono non disponibili e la Tariffazione si configura dall'app. Le app EU e JP usano sempre le fasce
+
+---
+
+## Tariffa dinamica
+
+Per gli account a cui l'app EP Cube la offre (UK e alcuni mercati EU).
+
+1. Configura la tariffa una volta nell'app
+2. Se vuoi, regola **Prezzo target** (acquisto) e **Prezzo target di vendita**
+3. **Modalità → Tariffa dinamica**
+
+Se il cloud non riporta il prezzo target, Home Assistant prova comunque e mostra un errore solo se il server rifiuta.
+
+---
+
+## Override batteria
+
+Forza la batteria per un certo tempo, ad esempio per tenerla carica prima di un temporale. Funziona in modalità **Autoconsumo**.
+
+1. Imposta **SoC obiettivo override** e **Durata override** (minuti, 0 = finché non annulli)
+2. Scegli un'azione in **Override batteria**:
+
+| Scelta | Effetto |
+|---|---|
+| **Forza carica** | Smette di scaricare e carica dal fotovoltaico (non dalla rete) fino all'obiettivo |
+| **Forza scarica** | Alimenta la casa fino all'obiettivo |
+| **Mantieni** | Tiene il livello attuale |
 | **Nessuno** | Annulla subito |
 
-Funziona in modalità **Autoconsumo**. Quando finisce torna da sola la riserva precedente, anche se nel frattempo Home Assistant si riavvia.
+Alla fine la riserva precedente torna da sola, anche dopo un riavvio.
 
-### Aggiornamento firmware
+---
 
-Quando il cloud EP Cube offre un firmware più recente, l'entità **Aggiornamento firmware** lo mostra e compare il pulsante **Installa**, anche tra gli aggiornamenti di Home Assistant. Non serve l'installatore: viene inviata la stessa richiesta del menu installatore dell'app.
+## Aggiornamento firmware
 
-Prima di partire Home Assistant controlla che:
+Quando il cloud offre un firmware più recente, **Aggiornamento firmware** lo mostra con il pulsante **Installa** (anche tra gli aggiornamenti di Home Assistant). Invia la stessa richiesta del menu installatore dell'app.
 
-- il gateway sia collegato al cloud;
-- non ci siano guasti o protezioni attive;
-- la batteria sia almeno al **30%**, così il gateway resta acceso anche se manca la rete;
-- il cloud offra ancora una versione **più recente** di quella installata.
+Prima di partire Home Assistant verifica che il gateway sia online, senza guasti o protezioni, con batteria almeno al **30%**, e che la versione offerta sia davvero **più recente** di quella installata. Se un controllo fallisce non viene inviato nulla e il messaggio spiega perché.
 
-Se un controllo non passa non viene inviato nulla e il messaggio dice perché. Durante l'aggiornamento l'entità risulta *in corso* finché il gateway non ne conferma la fine.
-
-> ⚠️ L'aggiornamento **non si può annullare** e dura 15–50 minuti. Tieni il gateway acceso e in rete e non spegnerlo finché non ha finito.
+> ⚠️ L'aggiornamento **non si può annullare** e dura 15–50 minuti. Tieni il gateway alimentato e online finché non ha finito.
 
 ---
 
 ## Dashboard Energia
 
-In **Impostazioni → Dashboard → Energia**:
+**Impostazioni → Dashboard → Energia**:
 
 | Voce | Sensore |
 |---|---|
 | Produzione solare | **Energia Fotovoltaico Giornaliera** |
 | Consumo dalla rete | **Energia Prelevata da Rete** |
 | Immissione in rete | **Energia Immessa in Rete** |
-| Energia in ingresso alla batteria | **Totale Energia Accumulata** |
-| Energia in uscita dalla batteria | **Totale Energia Erogata** |
+| Batteria in / out | **Totale Energia Accumulata** / **Totale Energia Erogata** |
 
 ---
 
-## Automazioni e azioni
+## Azioni e automazioni
 
-Ogni comando funziona nelle automazioni come qualsiasi entità (`select.select_option`, `number.set_value`, `text.set_value`). Le opzioni di **Modalità** sono `self_consumption`, `time_of_use`, `backup` e `dynamic_tariff`.
-
-Azioni dedicate:
+Tutti i comandi funzionano con le azioni standard (`select.select_option`, `number.set_value`, `text.set_value`, `switch.turn_on`). Opzioni di **Modalità**: `self_consumption`, `time_of_use`, `backup`, `dynamic_tariff`.
 
 | Azione | Cosa fa |
 |---|---|
-| `epcube.force_charge`, `epcube.force_discharge`, `epcube.hold_battery` | Override batteria con SoC e durata scritti nell'automazione |
+| `epcube.set_operating_mode` | Modalità e riserva in una sola chiamata |
+| `epcube.set_tou_schedule` | Tutte le fasce, weekend e ora legale compresi ([sopra](#weekend-ora-legale-giorni-attivi)) |
+| `epcube.force_charge` / `force_discharge` / `hold_battery` | Override batteria con SoC e durata |
 | `epcube.clear_battery_override` | Termina l'override e ripristina la riserva |
-| `epcube.set_operating_mode` | Cambia modalità e riserva in un colpo solo |
-| `epcube.set_tou_schedule` | Imposta tutte le fasce, fine settimana e ora legale compresi ([esempi](ESEMPI_TOU_SERVICE.md)). Con `switch_to_mode: false` salva solo le fasce e lascia la modalità attuale |
-| `epcube.check_wallbox_support` | Controlla se il firmware del gateway implementa davvero la funzione wallbox |
+| `epcube.check_wallbox_support` | Verifica se il firmware del gateway implementa la funzione wallbox |
 
 ```yaml
 # Alle 18:00 tieni la batteria carica per 2 ore
@@ -210,7 +233,7 @@ actions:
 ```
 
 ```yaml
-# Avviso di blackout
+# Notifica in caso di blackout
 triggers:
   - trigger: state
     entity_id: binary_sensor.epcube_off_grid
@@ -221,70 +244,70 @@ actions:
       message: "Blackout: EP Cube sta andando a batteria"
 ```
 
-Visti dal cloud, un blackout e un interruttore scattato tra la rete e l'EP Cube sono uguali.
+Dal cloud, un blackout e un interruttore scattato tra rete ed EP Cube sembrano la stessa cosa.
 
 ---
 
 ## Sensori
 
-| Gruppo | Sensori |
+| Gruppo | Sensori principali |
 |---|---|
-| **Batteria** | SoC, potenza, stato (in carica / in scarica / ferma), energia accumulata, carica e scarica di oggi e totali |
-| **Fotovoltaico** | Potenza ed energia giornaliera, tensione e corrente di ogni stringa |
-| **Rete** | Potenza (per fase sui trifase), energia prelevata e immessa, presenza rete, blackout |
-| **Casa** | Consumo totale, carichi backup e non backup, EV / grandi carichi |
-| **Ieri** | Energia prodotta, prelevata, immessa e consumata, guadagno |
-| **Diagnostica** | Firmware, Wi-Fi, ultimo avviso e guasto, ultimo blackout, meteo, numeri di serie |
+| **Batteria** | SoC, potenza, stato, energia accumulata, carica / scarica di oggi e totali |
+| **Fotovoltaico** | Potenza, energia giornaliera, tensione / corrente / potenza per stringa |
+| **Rete** | Potenza (per fase sui trifase), energia prelevata / immessa, blackout |
+| **Casa** | Carico totale, carichi backup e principali, EV / grandi carichi |
+| **Ieri e guadagni** | Prodotta, prelevata, immessa, consumata; guadagno di oggi / mese / ieri |
+| **Tariffazione** | Fasce per tipo (feriali, fine settimana, ora legale), giorni attivi |
+| **Diagnostica** | Firmware, Wi-Fi, ultimo avviso / guasto / blackout, meteo, seriali |
+| **Binary sensor** | Rete, Off-grid (blackout), Modalità invernale attiva |
 
-I sensori della batteria hanno l'attributo `source`: `measured` quando i valori vengono dalla serie di potenza a 5 minuti del gateway, `estimated` quando il cloud non la fornisce e il valore si ricava dalle variazioni dell'energia accumulata.
+I sensori di carica/scarica batteria hanno l'attributo `source`: `measured` (serie di potenza a 5 minuti del gateway) o `estimated` (ricavata dall'energia accumulata quando la serie manca).
 
 <details>
-<summary>Cosa significano i codici numerici</summary>
+<summary>Codici numerici</summary>
 
 | Campo | Valore | Significato |
 |---|---|---|
-| Modalità (`workStatus`) | 1 / 2 / 3 | Autoconsumo / Tariffazione / Backup |
-| | 6 | Programma del gestore, non modificabile |
-| Stato sistema (`systemStatus`) | 2 | In attesa (un minuto al risveglio) |
-| | 4 | In funzione |
-| | 6 | Basso consumo: di notte, batteria al minimo |
+| `workStatus` | 1 / 2 / 3 | Autoconsumo / Tariffazione / Backup |
+| | 6 | Programma del gestore (sola lettura) |
+| `systemStatus` | 2 / 4 / 6 | Inattivo / In funzione / Basso consumo |
 | | 1 / 7 | Guasto / Protezione |
 | `status` | 0 / 1 | Blackout / Collegato alla rete |
-| `isOnline` | 0 / 1 | Gateway offline / collegato al cloud |
-| `isAlert`, `isFault` | 0 / 1 | Niente / Avviso o guasto presente |
-| `gridLight` | 0 / 1 | Rete assente / presente |
-| `backupLoadsMode` | 0 / 1 | Backup parziale / Backup di tutta la casa |
+| `isOnline` | 0 / 1 | Gateway offline / online |
+| `isAlert`, `isFault` | 0 / 1 | Nessuno / Presente |
+| `backupLoadsMode` | 0 / 1 | Backup parziale / Tutta la casa |
 | `networking` | 1 / 3 | Wi-Fi / 4G |
-| Modalità invernale (`winterProtect`) | 85 / 170 | Spenta / Accesa |
-| Blackout (`gridPowerFailureNum`) | contatore | Aumenta di uno quando la rete torna |
+| `winterProtect` | 85 / 170 | Spenta / Accesa |
+| `gridPowerFailureNum` | contatore | +1 ogni volta che la rete ritorna |
 
 </details>
 
 ---
 
-## Note di compatibilità
+## Compatibilità
 
 | Situazione | Comportamento |
 |---|---|
-| Firmware **V1.3.x** con piani TOU strutturati | Le fasce vengono scritte sia come liste piatte sia nel piano strutturato che il cloud applica, mantenendo il formato del prezzo del gateway |
-| Canale installatore che offre un firmware più vecchio di quello installato | Non viene mostrato come aggiornamento |
-| Firmware **4.0.8+** con piani stagionali | Le fasce sono in sola lettura: si configurano dall'app |
-| Server che non invia la serie di potenza della batteria (alcuni impianti **JP**) | Carica e scarica batteria passano alla stima (`source: estimated`) |
-| Backend che ignora "solo salvataggio" | Salvando le fasce senza cambiare modalità si rimanda la modalità attuale, così non cambia a sorpresa |
+| Firmware **V1.3.x** (piano TOU strutturato) | Fasce scritte come liste piatte **e** come piano strutturato, formato prezzo del gateway mantenuto |
+| Account **US** con piani TOU stagionali | Entità delle fasce non disponibili; si configura dall'app |
+| Canale installatore che offre un firmware più vecchio | Non mostrato come aggiornamento |
+| Nessuna serie di potenza batteria (alcuni sistemi **JP**) | Carica/scarica usano la stima (`source: estimated`) |
+| Backend che ignora "solo salva" | Salvare le fasce invia la modalità attuale, quindi la modalità non cambia mai a sorpresa |
 
 ---
 
 ## Risoluzione problemi
 
-| Problema | Cosa fare |
+| Problema | Soluzione |
 |---|---|
-| "Token scaduto" subito dopo la configurazione | Quasi sempre è la regione sbagliata: prova EU, US e JP |
-| Un comando segnala un errore | Leggi il messaggio: di solito dice il motivo (modalità sbagliata, funzione bloccata dall'installatore, prezzo target mancante) |
-| Le fasce vengono accettate ma non cambia nulla | Aggiorna all'ultima versione (correzione per firmware V1.3.x) e controlla le fasce nell'app |
-| Carica/scarica batteria ferme a 0 | Aggiorna all'ultima versione: i sensori passano alla stima quando il cloud non ha la serie misurata |
-| Altro | Apri una [issue](https://github.com/Bobsilvio/epcube/issues) allegando il file di diagnostica |
+| Accesso rifiutato / "Token scaduto" subito dopo la configurazione | Quasi sempre la regione sbagliata: prova EU, US, JP |
+| Un comando mostra un errore | Leggi il messaggio: modalità sbagliata, funzione bloccata dall'installatore, prezzo target mancante… |
+| Fasce accettate ma non applicate | Aggiorna all'ultima versione e controlla le fasce nell'app |
+| Entità della Tariffazione non disponibili | Account US con piani stagionali: usa l'app |
+| Carica/scarica batteria ferme a 0 | Aggiorna: i sensori passano alla stima |
+| Altro | Apri una [issue](https://github.com/Bobsilvio/epcube/issues) allegando il file diagnostico |
 
-**File di diagnostica**: **Impostazioni → Dispositivi e servizi → EP Cube → ⋮ → Scarica diagnostica**. Credenziali, numeri di serie e posizione vengono oscurati.
+**File diagnostico**: **EP Cube → ⋮ → Scarica dati diagnostici** (credenziali, seriali e posizione oscurati).
 
 **Log di debug**:
 
@@ -298,10 +321,10 @@ logger:
 
 ## Sostieni il progetto
 
-Se l'integrazione ti è utile, puoi offrirmi un caffè ☕
+Se questa integrazione ti è utile, puoi offrirmi un caffè ☕
 
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Sostieni-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/silviosmart)
-[![PayPal](https://img.shields.io/badge/Dona-PayPal-%2300457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=Z6KY9V6BBZ4BN)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/silviosmart)
+[![PayPal](https://img.shields.io/badge/Donate-PayPal-%2300457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=Z6KY9V6BBZ4BN)
 
 [![TikTok](https://img.shields.io/badge/TikTok-%23000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@silviosmartalexa)
 [![Instagram](https://img.shields.io/badge/Instagram-%23E1306C?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/silviosmartalexa)
@@ -309,6 +332,6 @@ Se l'integrazione ti è utile, puoi offrirmi un caffè ☕
 
 ---
 
-## Avvertenze
+## Disclaimer
 
-Progetto non affiliato né approvato da EP Cube o Canadian Solar. L'API del cloud non è documentata e può cambiare senza preavviso: uso a tuo rischio.
+Non affiliato né approvato da EP Cube o Canadian Solar. L'API cloud non è documentata e può cambiare senza preavviso: usala a tuo rischio.

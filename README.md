@@ -7,199 +7,222 @@
 
 🇮🇹 [Versione italiana](README_IT.md)
 
-Brings your **EP Cube** storage system (Canadian Solar) into Home Assistant: battery, solar, grid and house consumption, with the same controls as the official app. It talks to the same cloud the app uses, so nothing has to be installed on the gateway.
+Brings your **EP Cube** storage system (Canadian Solar) into Home Assistant: battery, solar, grid and house consumption, with the same controls as the official app. It uses the app's cloud, so nothing is installed on the gateway.
 
 ---
 
 ## Contents
 
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Controls](#controls)
-  - [Time of use (tariff windows)](#time-of-use-tariff-windows)
-  - [Dynamic tariff](#dynamic-tariff)
-  - [Battery override](#battery-override)
-  - [Firmware update](#firmware-update)
-- [Energy dashboard](#energy-dashboard)
-- [Automations and actions](#automations-and-actions)
-- [Sensors](#sensors)
-- [Compatibility notes](#compatibility-notes)
-- [Troubleshooting](#troubleshooting)
-- [Support the project](#support-the-project)
+1. [Features](#features)
+2. [Requirements](#requirements)
+3. [Installation](#installation)
+4. [Configuration](#configuration)
+5. [Controls](#controls)
+6. [Time of use (tariff windows)](#time-of-use-tariff-windows)
+7. [Dynamic tariff](#dynamic-tariff)
+8. [Battery override](#battery-override)
+9. [Firmware update](#firmware-update)
+10. [Energy dashboard](#energy-dashboard)
+11. [Actions and automations](#actions-and-automations)
+12. [Sensors](#sensors)
+13. [Compatibility](#compatibility)
+14. [Troubleshooting](#troubleshooting)
+15. [Support the project](#support-the-project)
 
 ---
 
 ## Features
 
-- 📊 **Live data every 5 seconds**: solar, grid, battery and house power, SoC, grid presence
-- 🔋 **Measured battery energy**: charge and discharge today and in total, ready for the Energy dashboard
-- 🎛️ **Full control without YAML**: operating mode, reserves, grid charging, winter mode, weather watch
-- 🕒 **Time of use windows** editable as plain text (`08:00-13:00, 20:00-23:00`)
-- ⚡ **Battery override**: force charge, force discharge or hold for a while, with automatic restore
-- 💶 **Dynamic tariff** with buy and sell target prices (EU / UK accounts that have it)
-- 🛰️ **Firmware updates installed from Home Assistant**, with safety checks
-- 🩺 **Diagnostics**: warnings and faults, outages, Wi-Fi, weather
-- 🌍 EU (UK included), US and JP servers, English and Italian translations
+| | |
+|---|---|
+| 📊 **Live data** | Solar, grid, battery and house power, SoC, grid presence, every 5 s |
+| 🔋 **Measured battery energy** | Charge and discharge today and in total, ready for the Energy dashboard |
+| 🎛️ **App settings** | Operating mode, reserves, grid charging, winter mode, weather watch, indicator light… |
+| 🕒 **Time of use** | Weekday windows as plain text (`08:00-13:00, 20:00-23:00`) plus one price per band; weekend and DST via action |
+| ⚡ **Battery override** | Force charge, force discharge or hold for a while, with automatic restore |
+| 💶 **Dynamic tariff** | Buy and sell target prices (accounts that have it) |
+| 🛰️ **Firmware** | See and install updates from Home Assistant, with safety checks |
+| 🩺 **Diagnostics** | Warnings, faults, outages, Wi-Fi, weather, downloadable diagnostics file |
+| 🌍 **Regions** | EU (UK included), US, JP · English and Italian |
 
 ---
 
 ## Requirements
 
 - Home Assistant **2024.8** or later
-- An **EP Cube app account** (email and password) with the system already set up in the app
-- The **region** of your account: EU (Europe and UK), US or JP. An account exists on one region only
+- An **EP Cube app account** with the system already set up in the app
+- Your account's **region**: EU (Europe and UK), US or JP. An account lives in one region only
 
 ---
 
 ## Installation
 
-### HACS (recommended)
+**HACS (recommended)**
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bobsilvio&repository=epcube&category=integration)
 
-1. In HACS add the custom repository `https://github.com/Bobsilvio/epcube` (type *Integration*)
+1. HACS → custom repositories → `https://github.com/Bobsilvio/epcube` (type *Integration*)
 2. Install **EPCube** and restart Home Assistant
 
-### Manual
-
-Copy `custom_components/epcube` into the `custom_components` folder of your Home Assistant configuration and restart.
+**Manual**: copy `custom_components/epcube` into your `config/custom_components` folder and restart.
 
 ---
 
 ## Configuration
 
 1. **Settings → Devices & services → Add integration → EP Cube**
-2. Pick the region and enter the **email and password of the EP Cube app**
+2. Choose **Email and password** (recommended), pick the region and enter the app credentials
 
-The login renews itself, so you never have to paste a token.
+Home Assistant signs in by itself and renews the token when it expires. *Paste a token* is still available, but a pasted token is not renewed: when it expires, Home Assistant asks for email and password.
 
-From **⋮ → Options** you can change the read interval (default 5 seconds) and turn on the annual, monthly and total counters.
+**Options** (**⋮ → Options**): read interval (default 5 s), credentials, and the yearly / monthly / total counters (off by default).
 
-### How often values update
-
-| Data | How often |
+| Data | Refresh |
 |---|---|
-| Power (solar, grid, house, battery), SoC, grid presence | every 5 s (or what you set) |
-| Today's and yesterday's energy, mode, reserves, tariff windows | every 5 s |
-| **Battery charge and discharge** | every 10 minutes |
-| Firmware, warnings and faults, outages, weather, Wi-Fi | every 15 minutes, or right away with **Check for updates** |
+| Power, SoC, grid presence, today's energy, mode, reserves, tariff windows | every 5 s (or your interval) |
+| Battery charge / discharge | every 10 min |
+| Firmware, warnings, faults, outages, weather, Wi-Fi | every 15 min, or now with **Check for updates** |
 
 ---
 
 ## Controls
 
-All controls are on the device page (**Settings → Devices & services → EP Cube**, *Configuration* section) and can be put on any dashboard.
+On the device page (**Settings → Devices & services → EP Cube**, *Configuration* section). Settings your system does not have are not created or show as unavailable, as in the app.
 
 | Entity | What it does |
 |---|---|
-| **Operating mode** | Self-consumption, Time of use, Backup, and Dynamic tariff when your account has it |
-| **Self-consumption reserve SoC** | In Self-consumption the battery never goes below this level |
-| **Backup reserve SoC** | In Backup the battery keeps this much charge for outages |
-| **Allow charging via grid** | Lets the battery charge from the grid (Time of use and Backup) |
-| **Peak-rate / Mid-rate / Off-peak hours** and **… price** | The Time of use windows, [see below](#time-of-use-tariff-windows) |
-| **Dynamic tariff target price / target sell price** | Thresholds of the dynamic tariff, [see below](#dynamic-tariff) |
-| **Battery override** | Force charge, force discharge or hold, [see below](#battery-override) |
-| **Winter mode**, **Weather watch**, **Indicator light**, … | The same switches as in the app settings |
-| **Firmware update** | Shows installed and available firmware and installs it, [see below](#firmware-update) |
-| **Check for updates** | Reads firmware, warnings and outages right away |
+| **Operating mode** | Self-consumption · Time of use · Backup · Dynamic tariff (if your account has it) |
+| **Self-consumption reserve SoC** / **Backup reserve SoC** | Minimum battery level in each mode |
+| **Reserve SoC (active mode)** | The reserve of whichever mode is active |
+| **Allow charging via grid** | Battery may charge from the grid (Time of use, Backup) |
+| **Peak-rate / Mid-rate / Off-peak hours** and **… price** | [Time of use](#time-of-use-tariff-windows) windows |
+| **Dynamic tariff target price / target sell price** | [Dynamic tariff](#dynamic-tariff) thresholds |
+| **Battery override**, **Override target SoC**, **Override duration** | [Battery override](#battery-override) |
+| **Winter mode** + **Winter mode target SoC** | Keeps the battery warm/charged in winter (only where the app offers it) |
+| **Sleep mode SoC** | Level at which the system goes to low-power mode |
+| **Off-grid notification** + **SoC** | App notification during outages |
+| **EV/Large appliance reserve SoC** | Reserve for the EV / large appliance output |
+| **Weather watch**, **Indicator light**, **Remote firmware update** | Same switches as the app |
+| **Firmware update** | Installed / available firmware, [install](#firmware-update) |
+| **Check for updates** | Reads firmware, warnings and outages now |
 
-Changing one value never resets the others: every write sends back the full configuration, as the app does. If the installer locked a feature (for example grid charging), the entity reports an error instead of pretending it worked.
+Every write sends back the full configuration, as the app does, so changing one value never resets the others. If the installer locked a feature, the entity shows an error instead of pretending it worked.
 
-### Time of use (tariff windows)
+---
+
+## Time of use (tariff windows)
 
 The battery charges when energy is cheap and powers the house when it is expensive.
 
-1. For each window type (peak, mid, off-peak) write the hours in **… hours**, separated by commas:
+### From the UI (weekdays)
 
-   ```
-   08:00-13:00, 20:00-23:00
-   ```
+| Entity | Content |
+|---|---|
+| **Peak-rate hours**, **Mid-rate hours**, **Off-peak hours** | The windows, e.g. `08:00-13:00, 20:00-23:00` |
+| **Peak-rate price**, **Mid-rate price**, **Off-peak price** | Price per kWh, same for every window of that band |
 
-   Up to 3 windows per type. To remove every window of a type, empty the box. A window that ends at midnight can be written as `23:00-00:00`: it is sent as `23:00-23:59`, as the app does.
-2. Optionally set the price in **… price** (it applies to every window of that type).
-3. Choose **Operating mode → Time of use**.
+1. Write the hours of each band: up to **3 windows**, comma-separated. Empty box = no windows for that band
+2. Set the prices (optional). A price set before any hours is remembered and applied with the first window
+3. **Operating mode → Time of use**
 
-Saving hours and prices does **not** change mode: prepare them first and switch when you want.
+Saving windows or prices **never changes the mode**: prepare them and switch when you want. A window ending at midnight can be written `23:00-00:00` (sent as `23:59`, like the app).
 
-These entities cover weekdays (Monday–Friday). Weekend and daylight-saving windows are set from the app or with the `epcube.set_tou_schedule` action ([examples](ESEMPI_TOU_SERVICE.md)).
+### Weekend, daylight saving, active days
 
-> If your EP Cube uses the app's **seasonal plans** (firmware 4.0.8 or later), these entities show as unavailable and Time of use can only be configured in the app.
+Not in the UI: use the `epcube.set_tou_schedule` action. Here each window is `"HH:MM_HH:MM_price"`:
 
-### Dynamic tariff
+```yaml
+action: epcube.set_tou_schedule
+data:
+  peak_times: ["08:00_13:00_0.31", "20:00_23:00_0.31"]
+  off_peak_times: ["00:00_08:00_0.15", "23:00_24:00_0.15"]
+  active_week: [1, 2, 3, 4, 5]
+  off_peak_times_non_workday: ["00:00_24:00_0.15"]
+  active_week_non_workday: [6, 7]
+  switch_to_mode: false   # only save, keep the current mode
+```
 
-Available when the EP Cube app offers it for your account (UK and some EU markets).
+Other fields: `mid_peak_times(_non_workday)`, `daylight_*_times`, `daylight_active_week(_non_workday)`, `daylight_saving_time`, `self_consumption_reserve_soc`, `allow_charging_from_grid`. More examples in [ESEMPI_TOU_SERVICE.md](ESEMPI_TOU_SERVICE.md).
 
-1. Set the tariff up once in the EP Cube app
-2. Optionally adjust **Dynamic tariff target price** (buy) and **target sell price** from Home Assistant
-3. Choose **Operating mode → Dynamic tariff**
+### Reading the schedule
 
-If the cloud does not report the target price, Home Assistant tries the switch anyway and shows a clear error only if the server refuses it.
+Sensors **Peak / Mid-Peak / Off-Peak Time Schedule**, their *Non-workdays* and *DST* variants, and **TOU active days** show what the cloud really has, including windows set in the app. The raw JSON copies of the new app editor (`weekdaySchedule`…) exist but are disabled by default.
 
-### Battery override
+### Good to know
 
-Forces the battery for a while, for example to keep it full before a storm.
+- Writes update both the flat window lists and the **structured plan** that firmware V1.3.x actually applies, keeping the price format the gateway uses
+- **Forced charge/discharge windows** (with SoC and power, newer single-phase firmware) are set in the app; Home Assistant leaves them untouched
+- **US accounts with seasonal plans** (US app, firmware 4.0.8+ or three-phase): window entities are unavailable, Time of use is configured in the app. EU and JP apps always use windows
 
-1. Set **Override target SoC** and **Override duration** (minutes; 0 = until you cancel)
+---
+
+## Dynamic tariff
+
+For accounts where the EP Cube app offers it (UK and some EU markets).
+
+1. Set the tariff up once in the app
+2. Optionally adjust **Dynamic tariff target price** (buy) and **target sell price**
+3. **Operating mode → Dynamic tariff**
+
+If the cloud does not report the target price, Home Assistant tries anyway and shows an error only if the server refuses.
+
+---
+
+## Battery override
+
+Forces the battery for a while, e.g. to keep it full before a storm. Works in **Self-consumption** mode.
+
+1. Set **Override target SoC** and **Override duration** (minutes, 0 = until cancelled)
 2. Pick an action in **Battery override**:
 
-| Choice | What happens |
+| Choice | Effect |
 |---|---|
-| **Force charge** | Stops discharging and charges from solar up to the target SoC (not from the grid) |
-| **Force discharge** | Lets the battery power the house down to the target SoC |
-| **Hold** | Keeps the battery at its current level |
-| **None** | Cancels right away |
+| **Force charge** | Stops discharging and charges from solar (not grid) up to the target |
+| **Force discharge** | Powers the house down to the target |
+| **Hold** | Keeps the current level |
+| **None** | Cancels now |
 
-Works in **Self-consumption** mode. When it ends, the previous reserve comes back by itself, even across a Home Assistant restart.
+When it ends, the previous reserve comes back by itself, even across a restart.
 
-### Firmware update
+---
 
-When the EP Cube cloud offers a newer firmware, the **Firmware update** entity shows it and an **Install** button appears, also among Home Assistant's updates. No installer is needed: it sends the same request as the app's installer menu.
+## Firmware update
 
-Before starting, Home Assistant checks that:
+When the cloud offers a newer firmware, **Firmware update** shows it with an **Install** button (also in Home Assistant's updates). It sends the same request as the installer menu of the app.
 
-- the gateway is connected to the cloud;
-- there is no fault or protection;
-- the battery is at least at **30%**, so the gateway stays on even if the grid drops;
-- the cloud still offers a version **newer** than the installed one.
+Before starting, Home Assistant checks that the gateway is online, has no fault or protection, the battery is at least **30%**, and the offered version is really **newer** than the installed one. If a check fails nothing is sent and the message says why.
 
-If one check fails, nothing is sent and the message says why. During the update the entity shows *in progress* until the gateway confirms the end.
-
-> ⚠️ The update **cannot be cancelled** and takes 15–50 minutes. Keep the gateway powered and online, and don't switch it off until it has finished.
+> ⚠️ The update **cannot be cancelled** and takes 15–50 minutes. Keep the gateway powered and online until it finishes.
 
 ---
 
 ## Energy dashboard
 
-In **Settings → Dashboards → Energy**:
+**Settings → Dashboards → Energy**:
 
 | Entry | Sensor |
 |---|---|
 | Solar production | **Solar Energy (Daily)** |
 | Grid consumption | **Energy from Grid** |
 | Return to grid | **Energy to Grid** |
-| Energy into the battery | **Total Energy Stored** |
-| Energy out of the battery | **Total Energy Discharged** |
+| Battery in / out | **Total Energy Stored** / **Total Energy Discharged** |
 
 ---
 
-## Automations and actions
+## Actions and automations
 
-Every control works in automations like any entity (`select.select_option`, `number.set_value`, `text.set_value`). The **Operating mode** options are `self_consumption`, `time_of_use`, `backup` and `dynamic_tariff`.
-
-Dedicated actions:
+All controls work with the standard actions (`select.select_option`, `number.set_value`, `text.set_value`, `switch.turn_on`). **Operating mode** options: `self_consumption`, `time_of_use`, `backup`, `dynamic_tariff`.
 
 | Action | What it does |
 |---|---|
-| `epcube.force_charge`, `epcube.force_discharge`, `epcube.hold_battery` | Battery override with SoC and duration in the automation |
+| `epcube.set_operating_mode` | Mode and reserve in one call |
+| `epcube.set_tou_schedule` | All TOU windows, weekend and DST included ([above](#weekend-daylight-saving-active-days)) |
+| `epcube.force_charge` / `force_discharge` / `hold_battery` | Battery override with SoC and duration |
 | `epcube.clear_battery_override` | Ends the override and restores the reserve |
-| `epcube.set_operating_mode` | Changes mode and reserve in one call |
-| `epcube.set_tou_schedule` | Sets every window, weekend and daylight saving included ([examples](ESEMPI_TOU_SERVICE.md)). With `switch_to_mode: false` it only saves the windows and keeps the current mode |
-| `epcube.check_wallbox_support` | Checks whether the gateway firmware really implements the wallbox function |
+| `epcube.check_wallbox_support` | Checks whether the gateway firmware implements the wallbox function |
 
 ```yaml
-# At 18:00 keep the battery charged for 2 hours
+# 18:00: keep the battery charged for 2 hours
 triggers:
   - trigger: time
     at: "18:00:00"
@@ -221,70 +244,70 @@ actions:
       message: "Grid outage: EP Cube is running on battery"
 ```
 
-Seen from the cloud, a power cut and a tripped breaker between the grid and EP Cube look the same.
+From the cloud, a power cut and a tripped breaker between grid and EP Cube look the same.
 
 ---
 
 ## Sensors
 
-| Group | Sensors |
+| Group | Main sensors |
 |---|---|
-| **Battery** | SoC, power, status (charging / discharging / idle), stored energy, charge and discharge today and in total |
-| **Solar** | Power and daily energy, voltage and current of each string |
-| **Grid** | Power (per phase on three-phase systems), energy imported and exported, grid presence, outages |
-| **House** | Total consumption, backup and non-backup loads, EV / large appliance |
-| **Yesterday** | Energy produced, imported, exported and consumed, earnings |
-| **Diagnostics** | Firmware, Wi-Fi, last warning and fault, last outage, weather, serials |
+| **Battery** | SoC, power, status, stored energy, charge / discharge today and total |
+| **Solar** | Power, daily energy, voltage / current / power per string |
+| **Grid** | Power (per phase on three-phase), imported / exported energy, outages |
+| **House** | Total load, backup and main loads, EV / large appliance |
+| **Yesterday & revenue** | Produced, imported, exported, consumed; revenue today / month / yesterday |
+| **Time of use** | Windows per band (weekday, non-workday, DST), active days |
+| **Diagnostics** | Firmware, Wi-Fi, last warning / fault / power cut, weather, serials |
+| **Binary sensors** | Grid, Off-grid (outage), Winter mode active |
 
-The battery sensors carry a `source` attribute: `measured` when they come from the gateway's 5-minute power series, `estimated` when the cloud does not provide it and the value is derived from changes in stored energy.
+Battery charge/discharge sensors have a `source` attribute: `measured` (gateway 5-minute power series) or `estimated` (derived from stored energy when the series is missing).
 
 <details>
-<summary>What the numeric codes mean</summary>
+<summary>Numeric codes</summary>
 
 | Field | Value | Meaning |
 |---|---|---|
-| Operating mode (`workStatus`) | 1 / 2 / 3 | Self-consumption / Time of use / Backup |
-| | 6 | Utility program, cannot be changed |
-| System status (`systemStatus`) | 2 | Idle (a minute while waking up) |
-| | 4 | Running |
-| | 6 | Low power: at night, battery at minimum |
+| `workStatus` | 1 / 2 / 3 | Self-consumption / Time of use / Backup |
+| | 6 | Utility program (read-only) |
+| `systemStatus` | 2 / 4 / 6 | Idle / Running / Low power |
 | | 1 / 7 | Fault / Protection |
-| `status` | 0 / 1 | Power cut / Connected to the grid |
-| `isOnline` | 0 / 1 | Gateway offline / connected to the cloud |
-| `isAlert`, `isFault` | 0 / 1 | Nothing / Warning or fault present |
-| `gridLight` | 0 / 1 | Grid absent / present |
-| `backupLoadsMode` | 0 / 1 | Partial backup / Whole-home backup |
+| `status` | 0 / 1 | Power cut / On grid |
+| `isOnline` | 0 / 1 | Gateway offline / online |
+| `isAlert`, `isFault` | 0 / 1 | None / Present |
+| `backupLoadsMode` | 0 / 1 | Partial / Whole-home backup |
 | `networking` | 1 / 3 | Wi-Fi / 4G |
-| Winter mode (`winterProtect`) | 85 / 170 | Off / On |
-| Grid outages (`gridPowerFailureNum`) | counter | Goes up by one when the grid comes back |
+| `winterProtect` | 85 / 170 | Off / On |
+| `gridPowerFailureNum` | counter | +1 each time the grid comes back |
 
 </details>
 
 ---
 
-## Compatibility notes
+## Compatibility
 
 | Situation | Behaviour |
 |---|---|
-| Firmware **V1.3.x** with structured TOU plans | Windows are written both as flat lists and as the structured plan the cloud applies, keeping the gateway's price format |
-| Installer channel offering an older firmware than the installed one | Not shown as an update |
-| Firmware **4.0.8+** with seasonal plans | Time of use windows are read-only; configure them in the app |
-| Server that does not send the battery power series (some **JP** systems) | Battery charge/discharge fall back to the estimate (`source: estimated`) |
-| Backend that ignores "save only" | Saving windows without switching sends the current mode, so the mode never changes by surprise |
+| Firmware **V1.3.x** (structured TOU plan) | Windows written as flat lists **and** structured plan, gateway price format kept |
+| **US** account with seasonal TOU plans | Window entities unavailable; configure in the app |
+| Installer channel offering an older firmware | Not shown as an update |
+| No battery power series (some **JP** systems) | Charge/discharge use the estimate (`source: estimated`) |
+| Backend ignoring "save only" | Saving windows sends the current mode, so the mode never changes by surprise |
 
 ---
 
 ## Troubleshooting
 
-| Problem | What to do |
+| Problem | Fix |
 |---|---|
-| "Token expired" right after setup | Almost always the wrong region: try EU, US and JP |
-| A control reports an error | Read the message: it usually says why (wrong mode, feature locked by the installer, missing target price) |
-| Tariff windows are accepted but nothing changes | Update to the latest version (fix for firmware V1.3.x) and check the windows in the app |
-| Battery charge/discharge stay at 0 | Update to the latest version; the sensors switch to the estimate when the cloud has no measured series |
-| Something else | Open an [issue](https://github.com/Bobsilvio/epcube/issues) with the diagnostics file |
+| Login rejected / "Token expired" right after setup | Almost always the wrong region: try EU, US, JP |
+| A control shows an error | Read the message: wrong mode, feature locked by installer, missing target price… |
+| TOU windows accepted but not applied | Update to the latest version and check the windows in the app |
+| TOU entities unavailable | US account with seasonal plans: use the app |
+| Battery charge/discharge stuck at 0 | Update: sensors fall back to the estimate |
+| Anything else | Open an [issue](https://github.com/Bobsilvio/epcube/issues) with the diagnostics file |
 
-**Diagnostics file**: **Settings → Devices & services → EP Cube → ⋮ → Download diagnostics**. Credentials, serial numbers and location are redacted.
+**Diagnostics file**: **EP Cube → ⋮ → Download diagnostics** (credentials, serials and location redacted).
 
 **Debug log**:
 
