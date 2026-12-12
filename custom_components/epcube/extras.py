@@ -228,7 +228,7 @@ def battery_energy_from_series(points):
     kW: positiva in scarica, negativa in carica. I campi
     batteryChargeElectricity/batteryDischargeElectricity della stessa serie
     restano invece sempre a zero.
-    Restituisce (carica, scarica, (ora, kW) dell'ultimo punto completo): il
+    Restituisce None se nessun punto ha batteryPower, altrimenti (carica, scarica, (ora, kW) dell'ultimo punto completo): il
     punto più recente è l'intervallo in corso e può valere ancora 0. Quando si
     completa, la differenza entra nei totali al giro successivo.
     """
@@ -245,6 +245,10 @@ def battery_energy_from_series(points):
         else:
             discharge += power * SERIES_STEP_H
         readings.append((point.get("nodeName"), power))
+    if not readings:
+        # Serie senza batteryPower (es. server JP, issue #35): inutilizzabile,
+        # conta come lettura fallita così resta attiva la stima di ripiego
+        return None
     return charge, discharge, readings[-2] if len(readings) >= 2 else None
 
 

@@ -1,5 +1,50 @@
 # Changelog
 
+## v1.9.1
+
+### Added
+- **Install firmware from Home Assistant**: the *Firmware update* entity now
+  has an **Install** button when the cloud offers a newer firmware. It sends the
+  same request as the app's installer menu (`submitUpgrade`) and shows the
+  update as in progress until the gateway confirms it (`checkUpgradeResult`).
+  Before starting it refuses if the gateway is offline, reports a fault or
+  protection, or the battery is below 30%, and it re-reads the offer to make
+  sure the version is really newer. The update cannot be cancelled and takes
+  15-50 minutes: keep the gateway powered and online.
+
+### Fixed
+- **Time of use on firmware V1.3.x** (#36): `getSwitchMode` now returns
+  structured copies of the TOU plan (`weekdaySchedule`, `weekendSchedule`,
+  `weekdayScheduleDaylight`, `weekendScheduleDaylight`) and the cloud applies
+  those. Writes re-sent them as read, so new windows were accepted but never
+  applied. The blocks are now rebuilt from the windows being written, and the
+  flat lists keep the format the gateway uses (`price|soc|power` on some
+  units, plain price on others), with the slot price carried into the blocks
+  when the gateway stores it. Forced charge/discharge
+  lists are left untouched.
+- Windows ending at midnight (`23:00-00:00`) made the cloud reject **every**
+  write ("end time earlier than start time"): they are now sent as `23:59`.
+- Windows in the new `price|soc|power` format are accepted by
+  `epcube.set_tou_schedule` and the price entities.
+- `epcube.set_tou_schedule` with `switch_to_mode: false` no longer switches to
+  Time of use on backends that ignore `onlySave`: it sends the current mode.
+- **Battery charge/discharge stuck at 0 kWh** (#35, JP): a
+  `queryDataGraphV2` series without `batteryPower` now counts as a failed read,
+  so the estimate keeps working. A restart no longer forces the measured mode
+  before a real series has been read.
+- **Dynamic tariff** (#32): switching no longer stops in Home Assistant when
+  `getSwitchMode` does not report the target price (UK). The price is also
+  looked up in the device data; if it is missing everywhere the server decides.
+
+- **Firmware update entity**: `checkUpgrade` can report a firmware older than
+  the installed one (V1.3.0 offered with V1.3.8 installed). Versions are now
+  compared numerically: an older or equal version is not shown as latest and
+  the "update available" text no longer appears.
+
+### Docs
+- README rewritten (English and Italian): features, requirements, dynamic
+  tariff, compatibility notes, troubleshooting table, debug logging.
+
 ## v1.9.0
 
 ### ⚠️ Breaking change

@@ -91,7 +91,28 @@ async def async_set_winter_protect(hass, entry, dev_id, enabled):
     )
 
 
-async def _async_post(hass, entry, path, payload, label):
+async def async_get(hass, entry, path):
+    """GET su un endpoint con il token della entry: il campo data, None se fallisce."""
+    region = entry.options.get("region") or entry.data.get("region", "EU")
+    return await async_fetch_api_data(
+        async_get_clientsession(hass), entry_token(entry), region, path,
+    )
+
+
+async def async_submit_upgrade(hass, entry, dev_id):
+    """Avvia l'aggiornamento firmware del gateway come il pulsante dell'app.
+
+    Stessa richiesta dell'app EU dal menu installatore (catturata il
+    2026-10-24): il cloud spinge il firmware al gateway via MQTT. Un solo
+    tentativo: è un comando irreversibile, non si ripete alla cieca.
+    """
+    payload = {"devId": str(dev_id), "type": "2", "forcedUpgrade": "1", "createSource": "2"}
+    return await _async_post(
+        hass, entry, "/device/submitUpgrade", payload, "avvio aggiornamento firmware", retries=1,
+    )
+
+
+async def _async_post(hass, entry, path, payload, label, retries=MAX_RETRIES):
     session = async_get_clientsession(hass)
     region = entry.options.get("region") or entry.data.get("region", "EU")
     url = f"{get_base_url(region)}{path}"
@@ -108,7 +129,10 @@ async def _async_post(hass, entry, path, payload, label):
 
     _LOGGER.debug("Invio payload %s: %s", label, payload)
 
-    for attempt in range(MAX_RETRIES):
+    # Un tentativo in più solo per ripetere dopo il rinnovo del token
+    for attempt in range(retries + 1):
+        if attempt == retries and not relogged:
+            break
         try:
             async with session.post(
                 url, headers=headers, json=payload, timeout=timeout
@@ -134,9 +158,9 @@ async def _async_post(hass, entry, path, payload, label):
                     return False
                 if resp.status == 429:
                     _LOGGER.warning(
-                        "Rate limit al tentativo %d/%d per %s", attempt + 1, MAX_RETRIES, label
+                        "Rate limit al tentativo %d/%d per %s", attempt + 1, retries, label
                     )
-                    if attempt < MAX_RETRIES - 1:
+                    if attempt < retries - 1:
                         await asyncio.sleep(RETRY_DELAY * 2)
                         continue
                     _LOGGER.error("Rate limit: %s non applicato", label)
@@ -144,9 +168,9 @@ async def _async_post(hass, entry, path, payload, label):
                 if resp.status >= 500:
                     _LOGGER.warning(
                         "Errore server %s al tentativo %d/%d per %s: %s",
-                        resp.status, attempt + 1, MAX_RETRIES, label, text,
+                        resp.status, attempt + 1, retries, label, text,
                     )
-                    if attempt < MAX_RETRIES - 1:
+                    if attempt < retries - 1:
                         await asyncio.sleep(RETRY_DELAY)
                         continue
                     return False
@@ -155,8 +179,8 @@ async def _async_post(hass, entry, path, payload, label):
                 return False
 
         except asyncio.TimeoutError:
-            _LOGGER.warning("Timeout al tentativo %d/%d per %s", attempt + 1, MAX_RETRIES, label)
-            if attempt < MAX_RETRIES - 1:
+            _LOGGER.warning("Timeout al tentativo %d/%d per %s", attempt + 1, retries, label)
+            if attempt < retries - 1:
                 await asyncio.sleep(RETRY_DELAY)
                 continue
             _LOGGER.error("Timeout: %s non applicato", label)
@@ -164,9 +188,9 @@ async def _async_post(hass, entry, path, payload, label):
         except aiohttp.ClientError as err:
             _LOGGER.warning(
                 "Errore connessione al tentativo %d/%d per %s: %s",
-                attempt + 1, MAX_RETRIES, label, err,
+                attempt + 1, retries, label, err,
             )
-            if attempt < MAX_RETRIES - 1:
+            if attempt < retries - 1:
                 await asyncio.sleep(RETRY_DELAY)
                 continue
             _LOGGER.error("Connessione fallita: %s non applicato", label)

@@ -278,10 +278,13 @@ async def async_set_tou_schedule(hass: HomeAssistant, call):
         overrides["allowChargingXiaGrid"] = str(call.data["allow_charging_from_grid"])
 
     # switch_to_mode False: salva le fasce senza cambiare modalità (onlySave=1)
+    # Alcuni backend ignorano onlySave e applicano comunque workStatus (#36):
+    # solo salvando si rimanda la modalità corrente invece di "2"
+    switch = call.data.get("switch_to_mode", False)
     payload = build_switch_mode_payload(
         data,
-        work_status="2",
-        only_save="0" if call.data.get("switch_to_mode", False) else "1",
+        work_status="2" if switch else None,
+        only_save="0" if switch else "1",
         current=coordinator.data.get("switch_mode"),
         **overrides,
     )

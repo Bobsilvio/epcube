@@ -27,6 +27,10 @@ REVERSE_MODE_MAP = {v: k for k, v in MODE_MAP.items()}
 DYNAMIC_OPTION = "dynamic_tariff"
 
 
+def _filled(value):
+    return value is not None and str(value).strip() not in ("", "None")
+
+
 def _dynamic_available(data):
     return str(data.get("dynamicpriceauth")) == "1" or str(data.get("toutype")) == "1"
 
@@ -84,26 +88,37 @@ class EpCubeModeSelect(CoordinatorEntity, SelectEntity):
         data = self.coordinator.data["data"]
         current = self.coordinator.data.get("switch_mode") or {}
 
-        # Come l'app EU: la tariffa dinamica richiede un prezzo target
-        if dynamic and not str(current.get("dynamicChargePrice") or "").strip():
-            raise HomeAssistantError(
-                "Per la tariffa dinamica imposta prima il prezzo target "
-                "(entità 'Prezzo target' o app EP Cube)"
-            )
+        # La tariffa dinamica richiede un prezzo target. Alcuni backend (UK,
+        # issue #32) non lo restituiscono in getSwitchMode anche se è impostato
+        # nell'app: si cerca anche nei dati del dispositivo (workParam) e, se non
+        # c'è da nessuna parte, decide il server
+        overrides = {"touType": "1" if dynamic else "0"}
+        target_known = True
+        if dynamic:
+            for field in ("dynamicChargePrice", "dynamicDischargePrice"):
+                if _filled(current.get(field)):
+                    continue
+                fallback = data.get(field.lower())
+                if _filled(fallback):
+                    overrides[field] = str(fallback)
+                elif field == "dynamicChargePrice":
+                    target_known = False
 
         # Payload completo: i campi omessi vengono riportati al default dal
         # server, cancellando le fasce TOU e i SoC di riserva (issue #18, #31).
         # touType come l'app: "1" solo per la tariffa dinamica
-        payload = build_switch_mode_payload(
-            data, work_status=mode, current=current,
-            touType="1" if dynamic else "0",
-        )
+        payload = build_switch_mode_payload(data, work_status=mode, current=current, **overrides)
 
         # Parametri specifici della modalità di destinazione
         if mode == "2":  # Tariffazione
             payload["evChargerReserveSoc"] = data.get("evchargerreservesoc", 50)
 
         if not await async_post_switch_mode(self.hass, self.entry, payload, f"modalità {option}"):
+            if not target_known:
+                raise HomeAssistantError(
+                    "Il server EP Cube ha rifiutato la tariffa dinamica: imposta il "
+                    "prezzo target (entità 'Prezzo target' o app EP Cube) e riprova"
+                )
             raise HomeAssistantError(f"Il server EP Cube ha rifiutato la modalità {option}")
         await self.coordinator.async_request_refresh()
 

@@ -873,7 +873,8 @@ def _restore_series(state_obj, attributes, direction):
         setattr(state_obj, f"series_seen_{direction}", float(seen))
     except (TypeError, ValueError):
         return
-    state_obj.series_mode = True
+    # series_mode si attiva solo con una serie letta davvero (apply_series):
+    # se il server non la fornisce più resta attiva la stima (issue #35)
     state_obj.series_needs_baseline = False
 
 

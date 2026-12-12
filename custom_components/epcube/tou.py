@@ -43,7 +43,16 @@ def normalize_tou_list(name, entries):
         if int(h1) > 24 or int(h2) > 24 or int(m1) > 59 or int(m2) > 59:
             raise ServiceValidationError(f"Orario non valido in {name}: '{entry}'")
         price = (price or "").strip().replace(",", ".").rstrip(".")
-        if price:
+        if "|" in price:
+            # Firmware recenti: "prezzo|soc|potenza" (issue #36)
+            parts = price.split("|")
+            try:
+                [float(part or 0) for part in parts]
+            except ValueError as err:
+                raise ServiceValidationError(
+                    f"Prezzo non valido in {name}: '{entry}'"
+                ) from err
+        elif price:
             try:
                 float(price)
             except ValueError as err:
@@ -63,7 +72,7 @@ TOU_TEXT_PATTERN = rf"^(|{_WINDOW}(,{_WINDOW}){{0,{MAX_TOU_SLOTS - 1}}})$"
 def _real_slots(entries):
     """(inizio, fine, prezzo) delle fasce vere; "00:00_00:00" è un segnaposto vuoto."""
     for entry in entries or []:
-        fields = str(entry).split("_")
+        fields = str(entry).split("_", 2)
         if len(fields) < 2 or not fields[0] or not fields[1]:
             continue
         if fields[0] == fields[1] == "00:00":
@@ -80,7 +89,8 @@ def tou_list_price(entries):
     """Prezzo delle fasce (quello della prima), None se non c'è."""
     for _, _, price in _real_slots(entries):
         try:
-            return float(price.replace(",", "."))
+            # Firmware recenti: "prezzo|soc|potenza"
+            return float(price.split("|")[0].replace(",", "."))
         except ValueError:
             return None
     return None
