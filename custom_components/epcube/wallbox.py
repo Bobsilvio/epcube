@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from .version import is_newer
 from .const import get_base_url, USER_AGENT, STATS_TIMEOUT, api_language
 
 _LOGGER = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ async def async_check_wallbox_support(session, token, region, dev_id,
         f"/device/checkUpgrade?devId={dev_id}&type=2&forcedUpgrade=0",
     )
     disponibile = ((aggiornamento or {}).get("data") or {}).get("newSoftWareVersion")
-    if disponibile and disponibile != installato:
+    if is_newer(disponibile, installato):
         risultato["firmware_disponibile_installatore"] = disponibile
 
     utente = await _async_invia(
@@ -102,7 +103,7 @@ async def async_check_wallbox_support(session, token, region, dev_id,
     risultato["firmware_offerto_nell_app"] = offerto
     if dati_utente.get("tips"):
         risultato["firmware_messaggio_app"] = dati_utente["tips"]
-    if disponibile and disponibile != installato and not offerto:
+    if is_newer(disponibile, installato) and not offerto:
         risultato["nota_firmware"] = (
             f"La {disponibile} risulta destinata a questo gateway, ma l'app non la "
             "propone: la pubblicazione agli utenti finali è decisa dal server. "
@@ -156,7 +157,7 @@ async def async_check_wallbox_support(session, token, region, dev_id,
             f"Il gateway ha dimenticato il registro: il firmware {installato} "
             "non implementa la funzione wallbox."
         )
-        if disponibile and disponibile != installato:
+        if is_newer(disponibile, installato):
             testo += (f" Risulta disponibile la {disponibile}: se l'app non la "
                       "propone, chiedila all'installatore o all'assistenza.")
         risultato["esito"] = testo

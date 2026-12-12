@@ -8,3 +8,7 @@ tools/ha_token.txt
 tools/*.log
 tools/*.jsonl
 tools/epcube_sim_state.json
+
+# appunti e strumenti locali
+docs/
+tools/
