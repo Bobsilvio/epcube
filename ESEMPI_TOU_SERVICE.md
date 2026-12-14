@@ -13,7 +13,8 @@ Tutte le azioni accettano `entry_id` (facoltativo): serve solo se hai più accou
 2. [set_tou_schedule — Tariffazione](#set_tou_schedule--tariffazione)
 3. [set_operating_mode — Autoconsumo e Backup](#set_operating_mode--autoconsumo-e-backup)
 4. [Override batteria](#override-batteria)
-5. [Automazioni](#automazioni)
+5. [Carica e scarica forzata (firmware V1.3.8)](#carica-e-scarica-forzata-firmware-v138)
+6. [Automazioni](#automazioni)
 
 ---
 
@@ -208,6 +209,52 @@ data:
 
 ```yaml
 action: epcube.clear_battery_override
+```
+
+---
+
+## Carica e scarica forzata (firmware V1.3.8)
+
+Fasce del piano della Tariffazione in cui la batteria carica (anche dalla rete) o scarica (anche verso la rete) fino a un SoC, a una potenza in kW. Formato: `"HH:MM-HH:MM SoC% potenzakW"`, oppure `"HH:MM_HH:MM_soc_potenza"`. Valgono solo in modalità Tariffazione.
+
+### Fasce fisse nel piano
+
+```yaml
+action: epcube.set_tou_schedule
+data:
+  off_peak_times: ["00:00_07:00_0.15"]
+  forced_charge_times: ["02:00-05:00 100% 3kW"]
+  forced_discharge_times: ["18:00-19:00 20% 5kW"]
+  forced_discharge_times_non_workday: []   # cancella quelle del weekend
+  switch_to_mode: true
+```
+
+Le fasce forzate che non nomini restano come sono.
+
+### Scarica in rete adesso per un'ora
+
+```yaml
+action: epcube.tou_force_discharge
+data:
+  duration: 60
+  target_soc: 20
+  power: 5
+```
+
+### Carica dalla rete fino al 100% per due ore
+
+```yaml
+action: epcube.tou_force_charge
+data:
+  duration: 120
+  target_soc: 100
+  power: 3
+```
+
+Alla scadenza tornano piano TOU e modalità di prima. Per terminare prima:
+
+```yaml
+action: epcube.tou_force_stop
 ```
 
 ---

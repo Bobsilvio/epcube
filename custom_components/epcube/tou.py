@@ -12,7 +12,10 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .api import async_post_switch_mode
 from .const import DOMAIN
-from .payload import build_switch_mode_payload
+from .payload import (
+    FORCED_FLAT_KEYS, build_switch_mode_payload, forced_entry, forced_supported,
+    parse_forced_entry, read_forced_lists,
+)
 
 # L'editor TOU dell'app accetta fino a 3 fasce per tipo
 MAX_TOU_SLOTS = 3
@@ -155,4 +158,130 @@ async def async_save_band(hass, entry, coordinator, band, slots):
     )
     if not await async_post_switch_mode(hass, entry, payload, f"{field}={slots}"):
         raise HomeAssistantError("Il server EP Cube ha rifiutato le fasce orarie (vedi log)")
+    await coordinator.async_request_refresh()
+
+
+# Fasce di carica/scarica forzata (firmware V1.3.8): orari, SoC a cui la fascia
+# si ferma e potenza in kW. In Home Assistant si scrivono così:
+# "22:30-23:30 10% 7.6kW, 02:00-04:00 100% 3kW"; nel servizio vale anche
+# "22:30_23:30_10_7.6". Il formato dell'API è in payload.py.
+MAX_FORCED_POWER = 20  # kW, solo per scartare errori di battitura (W invece di kW)
+
+_FORCED_TEXT = re.compile(
+    r"(\d{1,2}:\d{2})\s*[-_]\s*(\d{1,2}:\d{2})\s*[\s_]\s*(\d{1,3})\s*%?\s*[\s_]\s*"
+    r"(\d+(?:[.,]\d+)?)\s*(?:kw)?",
+    re.IGNORECASE,
+)
+_FORCED_WINDOW = r"\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s+\d{1,3}\s*%\s+\d+(?:[.,]\d+)?\s*[kK][wW]\s*"
+FORCED_TEXT_PATTERN = rf"^(|{_FORCED_WINDOW}(,{_FORCED_WINDOW})*)$"
+
+
+def _minutes(value):
+    hours, minutes = value.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
+def _forced_slot(name, chunk):
+    match = _FORCED_TEXT.fullmatch(chunk.strip())
+    if not match:
+        raise ServiceValidationError(
+            f"{name}: non capisco '{chunk}'. Scrivi le fasce così: "
+            "22:30-23:30 10% 7.6kW (orari, SoC a cui fermarsi, potenza)"
+        )
+    start, end, soc, power = match.groups()
+    start = f"{int(start.split(':')[0]):02d}:{start.split(':')[1]}"
+    end = f"{int(end.split(':')[0]):02d}:{end.split(':')[1]}"
+    for value in (start, end):
+        hours, minutes = (int(part) for part in value.split(":"))
+        if hours > 24 or minutes > 59 or (hours == 24 and minutes):
+            raise ServiceValidationError(f"{name}: orario non valido '{value}'")
+    if end in ("00:00", "24:00"):
+        end = "23:59"
+    if _minutes(end) <= _minutes(start):
+        raise ServiceValidationError(
+            f"{name}: la fascia {start}-{end} deve finire dopo l'inizio, nello stesso giorno"
+        )
+    soc = int(soc)
+    if soc > 100:
+        raise ServiceValidationError(f"{name}: il SoC deve essere tra 0 e 100 ({soc}%)")
+    power = float(power.replace(",", "."))
+    if not 0 < power <= MAX_FORCED_POWER:
+        raise ServiceValidationError(
+            f"{name}: la potenza è in kW, tra 0 e {MAX_FORCED_POWER} ({power:g})"
+        )
+    return start, end, soc, power
+
+
+def _check_overlaps(name, slots):
+    ordered = sorted(slots, key=lambda slot: _minutes(slot[0]))
+    for before, after in zip(ordered, ordered[1:]):
+        if _minutes(after[0]) < _minutes(before[1]):
+            raise ServiceValidationError(
+                f"{name}: le fasce {before[0]}-{before[1]} e {after[0]}-{after[1]} si sovrappongono"
+            )
+
+
+def text_to_forced_list(name, text):
+    """Fasce forzate scritte dall'utente -> lista canonica per payload.py."""
+    # Virgola fra le fasce, ma anche virgola decimale nella potenza ("2,5kW")
+    chunks = re.split(r",\s*(?=\d{1,2}:\d{2})", text or "")
+    slots = [_forced_slot(name, chunk) for chunk in chunks if chunk.strip()]
+    _check_overlaps(name, slots)
+    return [forced_entry(*slot) for slot in slots]
+
+
+def normalize_forced_list(name, entries):
+    """Parametro del servizio: lista di "22:30-23:30 10% 7.6kW" / "22:30_23:30_10_7.6"
+    o di oggetti {start, end, soc, power}."""
+    if isinstance(entries, str):
+        return text_to_forced_list(name, entries)
+    chunks = []
+    for entry in entries or []:
+        if isinstance(entry, dict):
+            try:
+                entry = f"{entry['start']}-{entry['end']} {entry['soc']}% {entry['power']}kW"
+            except KeyError as err:
+                raise ServiceValidationError(
+                    f"{name}: ogni fascia vuole start, end, soc e power ({entry})"
+                ) from err
+        chunks.append(str(entry))
+    slots = [_forced_slot(name, chunk) for chunk in chunks]
+    _check_overlaps(name, slots)
+    return [forced_entry(*slot) for slot in slots]
+
+
+def forced_list_to_text(entries):
+    """["22:30_23:29_0|10|7.6"] -> "22:30-23:29 10% 7.6kW"."""
+    texts = []
+    for entry in entries or []:
+        parsed = parse_forced_entry(entry)
+        if parsed:
+            start, end, soc, power = parsed
+            texts.append(f"{start}-{end} {soc:g}% {power:g}kW")
+    return ", ".join(texts)
+
+
+def forced_slots(coordinator, block="weekdaySchedule"):
+    """Fasce forzate di un blocco lette da getSwitchMode: {"charge": [...], "discharge": [...]}."""
+    return read_forced_lists((coordinator.data or {}).get("switch_mode"), block)
+
+
+def forced_available(coordinator):
+    return forced_supported((coordinator.data or {}).get("switch_mode"))
+
+
+async def async_save_forced(hass, entry, coordinator, kind, entries, block="weekdaySchedule"):
+    """Salva le fasce forzate di un tipo senza cambiare modalità (onlySave=1)."""
+    current = coordinator.data.get("switch_mode")
+    if not forced_supported(current):
+        raise ServiceValidationError(
+            "Questo EP Cube non ha le fasce di carica/scarica forzata (servono il "
+            "firmware V1.3.8 o successivo e la Tariffazione dell'app EU)"
+        )
+    field = FORCED_FLAT_KEYS[block][kind]
+    payload = build_switch_mode_payload(
+        coordinator.data.get("data", {}), only_save="1", current=current, **{field: entries},
+    )
+    if not await async_post_switch_mode(hass, entry, payload, f"{field}={entries}"):
+        raise HomeAssistantError("Il server EP Cube ha rifiutato le fasce forzate (vedi log)")
     await coordinator.async_request_refresh()

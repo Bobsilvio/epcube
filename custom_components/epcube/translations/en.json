@@ -1447,6 +1447,38 @@
       },
       "triphaseauthority": {
         "name": "Three-phase authority"
+      },
+      "tou_force": {
+        "name": "TOU forced charge/discharge",
+        "state": {
+          "none": "None",
+          "charge": "Forced charge",
+          "discharge": "Forced discharge"
+        }
+      },
+      "forcedchargetimelist": {
+        "name": "Forced charge schedule"
+      },
+      "forceddischargetimelist": {
+        "name": "Forced discharge schedule"
+      },
+      "forcedchargetimelistnonworkday": {
+        "name": "Forced charge schedule (Non-workdays)"
+      },
+      "forceddischargetimelistnonworkday": {
+        "name": "Forced discharge schedule (Non-workdays)"
+      },
+      "daylightforcedchargetimelist": {
+        "name": "DST forced charge schedule"
+      },
+      "daylightforceddischargetimelist": {
+        "name": "DST forced discharge schedule"
+      },
+      "daylightforcedchargetimelistnonworkday": {
+        "name": "DST forced charge schedule (Non-workdays)"
+      },
+      "daylightforceddischargetimelistnonworkday": {
+        "name": "DST forced discharge schedule (Non-workdays)"
       }
     },
     "binary_sensor": {
@@ -1558,6 +1590,12 @@
       },
       "tou_offpeak_times": {
         "name": "Off-peak hours"
+      },
+      "tou_forced_charge_times": {
+        "name": "Forced charge hours"
+      },
+      "tou_forced_discharge_times": {
+        "name": "Forced discharge hours"
       }
     },
     "button": {

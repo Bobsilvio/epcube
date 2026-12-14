@@ -144,6 +144,16 @@ data:
 
 Altri campi: `mid_peak_times(_non_workday)`, `daylight_*_times`, `daylight_active_week(_non_workday)`, `daylight_saving_time`, `self_consumption_reserve_soc`, `allow_charging_from_grid`. Altri esempi in [ESEMPI_TOU_SERVICE.md](ESEMPI_TOU_SERVICE.md).
 
+### Fasce di carica e scarica forzata
+
+Il firmware V1.3.8 aggiunge due tipi di fascia al piano della Tariffazione: **carica forzata** (la batteria si carica, anche dalla rete, fino a un SoC) e **scarica forzata** (la batteria si scarica, anche verso la rete, fino a un SoC). Valgono solo in modalità **Tariffazione**, come nell'app.
+
+| Entità | Contenuto |
+|---|---|
+| **Orari carica forzata**, **Orari scarica forzata** | Fasce dei giorni feriali, es. `02:00-05:00 100% 3kW, 13:00-14:00 80% 2kW`: orari, SoC a cui la fascia si ferma, potenza |
+
+Per weekend e ora legale usa `epcube.set_tou_schedule` con `forced_charge_times`, `forced_discharge_times` e le varianti `_non_workday` / `daylight_`, stesso formato. I campi omessi tengono le fasce attuali; `[]` le cancella. Sui gateway senza queste fasce le entità sono non disponibili.
+
 ### Leggere la programmazione
 
 I sensori **Fascia costo alto / normale / basso** (giorni lavorativi, fine settimana, ora legale) e **Giorni lavorativi TOU** mostrano cosa c'è davvero sul cloud, comprese le fasce impostate dall'app. Le copie JSON grezze del nuovo editor dell'app (`weekdaySchedule`…) esistono ma sono disattivate di default.
@@ -151,7 +161,7 @@ I sensori **Fascia costo alto / normale / basso** (giorni lavorativi, fine setti
 ### Da sapere
 
 - Le scritture aggiornano sia le liste piatte delle fasce sia il **piano strutturato** che il firmware V1.3.x applica davvero, mantenendo il formato prezzo usato dal gateway
-- Le **fasce di carica/scarica forzata** (con SoC e potenza, firmware monofase recenti) si impostano dall'app; Home Assistant non le tocca
+- Le scritture che non riguardano le **fasce di carica/scarica forzata** le lasciano come sono, comprese quelle impostate dall'app
 - **Account US con piani stagionali** (app US, firmware 4.0.8+ o trifase): le entità delle fasce sono non disponibili e la Tariffazione si configura dall'app. Le app EU e JP usano sempre le fasce
 
 ---
@@ -183,6 +193,20 @@ Forza la batteria per un certo tempo, ad esempio per tenerla carica prima di un 
 | **Nessuno** | Annulla subito |
 
 Alla fine la riserva precedente torna da sola, anche dopo un riavvio.
+
+### Carica/scarica forzata adesso (anche con la rete)
+
+L'override qui sopra sposta solo la riserva di Autoconsumo: non carica mai dalla rete e non immette. Con il firmware V1.3.8 le azioni `epcube.tou_force_charge` e `epcube.tou_force_discharge` usano invece le fasce forzate della Tariffazione:
+
+```yaml
+action: epcube.tou_force_discharge
+data:
+  duration: 60      # minuti, da adesso
+  target_soc: 20    # si ferma al 20%
+  power: 5          # kW
+```
+
+Home Assistant aggiunge al piano di oggi una fascia forzata da adesso per la durata, passa in **Tariffazione** e alla fine rimette il piano e la modalità di prima (anche dopo un riavvio). Le fasce di oggi che si sovrappongono vengono tolte per quel tempo. La fascia non può passare la mezzanotte: si ferma alle 23:59. `epcube.tou_force_stop` la termina prima; il sensore **Carica/scarica forzata TOU** mostra quella in corso.
 
 ---
 
@@ -219,6 +243,8 @@ Tutti i comandi funzionano con le azioni standard (`select.select_option`, `numb
 | `epcube.set_tou_schedule` | Tutte le fasce, weekend e ora legale compresi ([sopra](#weekend-ora-legale-giorni-attivi)) |
 | `epcube.force_charge` / `force_discharge` / `hold_battery` | Override batteria con SoC e durata |
 | `epcube.clear_battery_override` | Termina l'override e ripristina la riserva |
+| `epcube.tou_force_charge` / `tou_force_discharge` | Carica/scarica forzata da adesso, anche con la rete, tramite una fascia forzata TOU (firmware V1.3.8) |
+| `epcube.tou_force_stop` | Termina la fascia forzata e ripristina piano e modalità |
 | `epcube.check_wallbox_support` | Verifica se il firmware del gateway implementa la funzione wallbox |
 
 ```yaml

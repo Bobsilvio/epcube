@@ -79,6 +79,7 @@ def build_switch_mode_payload(data, work_status=None, only_save="0", current=Non
     payload.update(overrides)
     if any(isinstance(payload.get(block), dict) for block in SCHEDULE_BLOCKS):
         _sync_schedule_blocks(payload, _uses_pipe_format(current or {}))
+        _sync_forced_lists(payload, current or {}, overrides)
     return payload
 
 
@@ -192,5 +193,122 @@ def _sync_schedule_blocks(payload, pipe_format):
             )
         if week_key in payload:
             rebuilt["activeWeek"] = [int(d) for d in payload[week_key] if str(d).isdigit()]
-        # forcedChargeList/forcedDischargeList: non gestite da Home Assistant, restano invariate
+        # forcedChargeList/forcedDischargeList: restano invariate, salvo che il
+        # chiamante le cambi (vedi _sync_forced_lists)
         payload[block] = rebuilt
+
+
+# Firmware V1.3.8: carica e scarica forzata nel piano TOU. Ogni blocco
+# strutturato ha forcedChargeList/forcedDischargeList con fasce
+# {startTime, endTime, soc, power}: soc è il livello a cui la fascia si ferma
+# (carica fino a / scarica fino a), power i kW. Alcuni gateway (UK) hanno anche
+# le liste piatte "HH:MM_HH:MM_prezzo|soc|potenza", altri (EU) solo i blocchi.
+# Il chiamante passa sempre le liste piatte nel formato canonico
+# "HH:MM_HH:MM_0|soc|potenza": qui diventano blocchi strutturati e, solo se il
+# gateway le usa, liste piatte.
+FORCED_CHARGE = "charge"
+FORCED_DISCHARGE = "discharge"
+FORCED_BLOCK_KEYS = {
+    FORCED_CHARGE: "forcedChargeList",
+    FORCED_DISCHARGE: "forcedDischargeList",
+}
+# blocco -> lista piatta per tipo
+FORCED_FLAT_KEYS = {
+    "weekdaySchedule": {
+        FORCED_CHARGE: "forcedChargeTimeList",
+        FORCED_DISCHARGE: "forcedDischargeTimeList",
+    },
+    "weekendSchedule": {
+        FORCED_CHARGE: "forcedChargeTimeListNonWorkDay",
+        FORCED_DISCHARGE: "forcedDischargeTimeListNonWorkDay",
+    },
+    "weekdayScheduleDaylight": {
+        FORCED_CHARGE: "dayLightForcedChargeTimeList",
+        FORCED_DISCHARGE: "dayLightForcedDischargeTimeList",
+    },
+    "weekendScheduleDaylight": {
+        FORCED_CHARGE: "dayLightForcedChargeTimeListNonWorkDay",
+        FORCED_DISCHARGE: "dayLightForcedDischargeTimeListNonWorkDay",
+    },
+}
+
+
+def forced_supported(current):
+    """True se il gateway ha le fasce di carica/scarica forzata (firmware V1.3.8+)."""
+    return any(
+        isinstance((current or {}).get(block), dict)
+        and FORCED_BLOCK_KEYS[FORCED_CHARGE] in current[block]
+        for block in FORCED_FLAT_KEYS
+    )
+
+
+def _number(value):
+    try:
+        number = float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return 0
+    return int(number) if number.is_integer() else number
+
+
+def forced_entry(start, end, soc, power):
+    """Fascia forzata nel formato canonico "HH:MM_HH:MM_0|soc|potenza"."""
+    return f"{start}_{end}_0|{_number(soc)}|{_number(power)}"
+
+
+def parse_forced_entry(entry):
+    """"HH:MM_HH:MM_prezzo|soc|potenza" -> (inizio, fine, soc, potenza), None se vuota."""
+    fields = str(entry).split("_", 2)
+    if len(fields) < 2 or not fields[0] or not fields[1]:
+        return None
+    if fields[0] == fields[1] == "00:00":
+        return None
+    parts = (fields[2] if len(fields) > 2 else "").split("|")
+    soc = _number(parts[1]) if len(parts) > 1 else 0
+    power = _number(parts[2]) if len(parts) > 2 else 0
+    return fields[0], fields[1], soc, power
+
+
+def read_forced_lists(current, block):
+    """Fasce forzate di un blocco come liste canoniche {tipo: [...]}, lette dal blocco strutturato."""
+    data = (current or {}).get(block)
+    result = {}
+    for kind, block_key in FORCED_BLOCK_KEYS.items():
+        entries = []
+        if isinstance(data, dict):
+            for slot in data.get(block_key) or []:
+                if isinstance(slot, dict) and slot.get("startTime") and slot.get("endTime"):
+                    entries.append(forced_entry(
+                        slot["startTime"], slot["endTime"], slot.get("soc", 0), slot.get("power", 0),
+                    ))
+        result[kind] = entries
+    return result
+
+
+def _sync_forced_lists(payload, current, overrides):
+    """Riporta nei blocchi strutturati le liste forzate passate in overrides."""
+    for block, flat_keys in FORCED_FLAT_KEYS.items():
+        structured = payload.get(block)
+        if not isinstance(structured, dict):
+            continue
+        with_price = _has_price(structured)
+        for kind, flat_key in flat_keys.items():
+            if flat_key not in overrides:
+                continue
+            flat, slots = [], []
+            for entry in overrides[flat_key] or []:
+                parsed = parse_forced_entry(entry)
+                if parsed is None:
+                    continue
+                start, end, soc, power = parsed
+                end = _end_time(start, end)
+                flat.append(forced_entry(start, end, soc, power))
+                slot = {"startTime": start, "endTime": end, "soc": soc, "power": power}
+                if with_price:
+                    slot["price"] = 0
+                slots.append(slot)
+            structured[FORCED_BLOCK_KEYS[kind]] = slots
+            if flat_key in current:
+                payload[flat_key] = flat
+            else:
+                # Questo gateway non ha la lista piatta: basta il blocco
+                payload.pop(flat_key, None)

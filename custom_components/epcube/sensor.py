@@ -120,6 +120,11 @@ def generate_sensors(data, enable_total=False, enable_annual=False, enable_month
         # Orari TOU — ora legale
         "daylightpeaktimelist", "daylightmidpeaktimelist", "daylightoffpeaktimelist",
         "daylightpeaktimelistnonworkday", "daylightmidpeaktimelistnonworkday", "daylightoffpeaktimelistnonworkday",
+        # Fasce di carica/scarica forzata (firmware V1.3.8, solo alcuni gateway)
+        "forcedchargetimelist", "forceddischargetimelist",
+        "forcedchargetimelistnonworkday", "forceddischargetimelistnonworkday",
+        "daylightforcedchargetimelist", "daylightforceddischargetimelist",
+        "daylightforcedchargetimelistnonworkday", "daylightforceddischargetimelistnonworkday",
     ]
 
     disabled_by_default = [
@@ -705,6 +710,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         # Giorni della Tariffazione (le fasce si modificano dalle entità testo)
         EpCubeTouActiveWeeksSensor(coordinator, "workday"),
         EpCubeTouActiveWeeksSensor(coordinator, "non_workday"),
+        EpCubeTouForceSensor(coordinator, entry),
         # Endpoint dell'app Android (extras.py)
         EpCubeLastPowerCutSensor(coordinator),
         EpCubeWeatherSensor(coordinator),
@@ -1378,6 +1384,49 @@ class EpCubeTouActiveWeeksSensor(CoordinatorEntity, SensorEntity):
         names = local_text(self.hass, "days")
         numbers = sorted(int(d) for d in days if str(d).isdigit() and 1 <= int(d) <= 7)
         return ", ".join(names[d - 1] for d in numbers)
+
+
+class EpCubeTouForceSensor(CoordinatorEntity, SensorEntity):
+    """Carica/scarica forzata temporanea in corso (servizi tou_force_*)."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "tou_force"
+    _attr_unique_id = "epcube_tou_force"
+    _attr_icon = "mdi:battery-sync"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["none", "charge", "discharge"]
+
+    def __init__(self, coordinator, entry):
+        super().__init__(coordinator)
+        self.entry = entry
+        self._attr_device_info = {
+            "identifiers": {("epcube", "epcube_device")},
+            "name": "EPCUBE",
+            "manufacturer": "CanadianSolar",
+            "model": "EPCUBE",
+        }
+
+    def _active(self):
+        manager = self.hass.data[DOMAIN][self.entry.entry_id].get("tou_force")
+        return manager.active if manager is not None else None
+
+    @property
+    def native_value(self):
+        active = self._active()
+        return active.kind if active is not None else "none"
+
+    @property
+    def extra_state_attributes(self):
+        active = self._active()
+        if active is None:
+            return None
+        return {
+            "start": active.start,
+            "end": active.end,
+            "target_soc": active.soc,
+            "power_kw": active.power,
+            "ends_at": active.ends_at.isoformat(),
+        }
 
 
 class EpCubeExtrasSensor(CoordinatorEntity, SensorEntity):

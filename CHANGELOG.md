@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Forced charge/discharge windows** (#37): firmware V1.3.8 adds forced
+  charge and forced discharge windows (hours, SoC, power) to the Time of use
+  plan. They can now be read and written: **Forced charge hours** /
+  **Forced discharge hours** text entities for weekdays
+  (`02:00-05:00 100% 3kW`), and `forced_charge_times` /
+  `forced_discharge_times` (+ `_non_workday`, `daylight_`) in
+  `epcube.set_tou_schedule`. Fields left out keep their current windows.
+  The windows are written in the structured plan, and in the flat lists only
+  on gateways that have them.
+- **`epcube.tou_force_charge` / `epcube.tou_force_discharge`**: charge from
+  the grid or discharge to the grid now, for a duration, at a given power and
+  down/up to a SoC. They add a forced window to today's plan, switch to Time
+  of use and restore the previous plan and mode when they end (persisted
+  across restarts); `epcube.tou_force_stop` ends early. A **TOU forced
+  charge/discharge** sensor shows the one in progress.
+
 ## v1.9.1
 
 ### Added

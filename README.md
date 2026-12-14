@@ -144,6 +144,16 @@ data:
 
 Other fields: `mid_peak_times(_non_workday)`, `daylight_*_times`, `daylight_active_week(_non_workday)`, `daylight_saving_time`, `self_consumption_reserve_soc`, `allow_charging_from_grid`. More examples in [ESEMPI_TOU_SERVICE.md](ESEMPI_TOU_SERVICE.md).
 
+### Forced charge and discharge windows
+
+Firmware V1.3.8 adds two window types to the Time of use plan: **forced charge** (the battery charges, from the grid too, up to a SoC) and **forced discharge** (the battery discharges, to the grid too, down to a SoC). They work only in **Time of use** mode, like in the app.
+
+| Entity | Content |
+|---|---|
+| **Forced charge hours**, **Forced discharge hours** | Weekday windows, e.g. `02:00-05:00 100% 3kW, 13:00-14:00 80% 2kW`: hours, SoC where the window stops, power |
+
+For weekend and DST plans use `epcube.set_tou_schedule` with `forced_charge_times`, `forced_discharge_times` and their `_non_workday` / `daylight_` variants, same format. Fields you leave out keep their current windows; `[]` clears them. The entities are unavailable on gateways without these windows.
+
 ### Reading the schedule
 
 Sensors **Peak / Mid-Peak / Off-Peak Time Schedule**, their *Non-workdays* and *DST* variants, and **TOU active days** show what the cloud really has, including windows set in the app. The raw JSON copies of the new app editor (`weekdaySchedule`…) exist but are disabled by default.
@@ -151,7 +161,7 @@ Sensors **Peak / Mid-Peak / Off-Peak Time Schedule**, their *Non-workdays* and *
 ### Good to know
 
 - Writes update both the flat window lists and the **structured plan** that firmware V1.3.x actually applies, keeping the price format the gateway uses
-- **Forced charge/discharge windows** (with SoC and power, newer single-phase firmware) are set in the app; Home Assistant leaves them untouched
+- Writes that don't mention **forced charge/discharge windows** leave them as they are, including the ones set in the app
 - **US accounts with seasonal plans** (US app, firmware 4.0.8+ or three-phase): window entities are unavailable, Time of use is configured in the app. EU and JP apps always use windows
 
 ---
@@ -183,6 +193,20 @@ Forces the battery for a while, e.g. to keep it full before a storm. Works in **
 | **None** | Cancels now |
 
 When it ends, the previous reserve comes back by itself, even across a restart.
+
+### Forced charge/discharge now (grid included)
+
+The override above only moves the Self-consumption reserve, so it never charges from the grid or exports. On firmware V1.3.8 the `epcube.tou_force_charge` and `epcube.tou_force_discharge` actions use the forced windows of the Time of use plan instead:
+
+```yaml
+action: epcube.tou_force_discharge
+data:
+  duration: 60      # minutes, from now
+  target_soc: 20    # stop at 20%
+  power: 5          # kW
+```
+
+Home Assistant adds a forced window from now for the duration to today's plan, switches to **Time of use** and, when it ends, puts back the previous plan and mode (even across a restart). Today's windows that overlap it are removed for that time. The window cannot cross midnight: it stops at 23:59. `epcube.tou_force_stop` ends it early; the **TOU forced charge/discharge** sensor shows the one in progress.
 
 ---
 
@@ -219,6 +243,8 @@ All controls work with the standard actions (`select.select_option`, `number.set
 | `epcube.set_tou_schedule` | All TOU windows, weekend and DST included ([above](#weekend-daylight-saving-active-days)) |
 | `epcube.force_charge` / `force_discharge` / `hold_battery` | Battery override with SoC and duration |
 | `epcube.clear_battery_override` | Ends the override and restores the reserve |
+| `epcube.tou_force_charge` / `tou_force_discharge` | Forced charge/discharge from now, grid included, via a TOU forced window (firmware V1.3.8) |
+| `epcube.tou_force_stop` | Ends the forced window and restores plan and mode |
 | `epcube.check_wallbox_support` | Checks whether the gateway firmware implements the wallbox function |
 
 ```yaml

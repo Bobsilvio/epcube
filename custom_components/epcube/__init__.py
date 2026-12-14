@@ -8,12 +8,15 @@ from .sensor import async_update_data_with_stats, EpCubeAuthError
 from .state import EpCubeDataState
 from .entity import async_migrate_entry_identifiers
 from .api import async_post_switch_mode, entry_token
-from .payload import build_switch_mode_payload
+from .payload import (
+    FORCED_CHARGE, FORCED_DISCHARGE, FORCED_FLAT_KEYS, build_switch_mode_payload, forced_supported,
+)
 from .entity import tou_slots_supported
 from .auth import async_refresh_token, has_credentials, InvalidCredentials
 from .wallbox import async_check_wallbox_support
 from .override import OverrideManager, CHARGE, DISCHARGE, HOLD
-from .tou import normalize_tou_list
+from .tou import normalize_forced_list, normalize_tou_list
+from .forced import TouForceManager
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from datetime import timedelta, datetime
@@ -28,6 +31,9 @@ SERVICE_FORCE_CHARGE = "force_charge"
 SERVICE_FORCE_DISCHARGE = "force_discharge"
 SERVICE_HOLD_BATTERY = "hold_battery"
 SERVICE_CLEAR_BATTERY_OVERRIDE = "clear_battery_override"
+SERVICE_TOU_FORCE_CHARGE = "tou_force_charge"
+SERVICE_TOU_FORCE_DISCHARGE = "tou_force_discharge"
+SERVICE_TOU_FORCE_STOP = "tou_force_stop"
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if DOMAIN not in hass.data:
@@ -95,6 +101,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id]["override"] = override
     await override.async_load()
 
+    tou_force = TouForceManager(hass, entry, coordinator)
+    hass.data[DOMAIN][entry.entry_id]["tou_force"] = tou_force
+    await tou_force.async_load()
+
     # unique_id e device per-impianto: migra le installazioni pre-1.6.0 prima
     # di creare le entità, così entity_id e storico restano invariati (#25)
     async_migrate_entry_identifiers(hass, entry)
@@ -157,7 +167,51 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ):
         hass.services.async_register(DOMAIN, name, handler)
 
+    # Carica/scarica forzata temporanea con le fasce forzate della TOU (V1.3.8)
+    async def handle_tou_force_charge(call):
+        await _tou_force(hass, call).async_start(
+            FORCED_CHARGE, _required_duration(call), _target_soc(call), _power(call)
+        )
+
+    async def handle_tou_force_discharge(call):
+        await _tou_force(hass, call).async_start(
+            FORCED_DISCHARGE, _required_duration(call), _target_soc(call), _power(call)
+        )
+
+    async def handle_tou_force_stop(call):
+        await _tou_force(hass, call).async_stop()
+
+    for name, handler in (
+        (SERVICE_TOU_FORCE_CHARGE, handle_tou_force_charge),
+        (SERVICE_TOU_FORCE_DISCHARGE, handle_tou_force_discharge),
+        (SERVICE_TOU_FORCE_STOP, handle_tou_force_stop),
+    ):
+        hass.services.async_register(DOMAIN, name, handler)
+
     return True
+
+
+def _tou_force(hass, call):
+    _get_entry_coordinator(hass, call.data.get("entry_id"))
+    entry_id = call.data.get("entry_id") or next(iter(hass.data[DOMAIN]))
+    return hass.data[DOMAIN][entry_id]["tou_force"]
+
+
+def _required_duration(call):
+    duration = _duration(call)
+    if duration is None:
+        raise ServiceValidationError("Serve la durata in minuti (duration)")
+    return duration
+
+
+def _power(call):
+    try:
+        power = float(str(call.data["power"]).replace(",", "."))
+    except (KeyError, TypeError, ValueError) as err:
+        raise ServiceValidationError("power è la potenza in kW (es. 3.5)") from err
+    if not 0 < power <= 20:
+        raise ServiceValidationError("power è in kW, tra 0 e 20")
+    return power
 
 
 def _override(hass, call):
@@ -209,6 +263,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         override = hass.data[DOMAIN][entry.entry_id].get("override")
         if override:
             override.async_unload()
+        tou_force = hass.data[DOMAIN][entry.entry_id].get("tou_force")
+        if tou_force:
+            tou_force.async_unload()
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok
 
@@ -228,6 +285,9 @@ async def async_set_tou_schedule(hass: HomeAssistant, call):
     - daylight_peak_times: Orari luce picco (opzionale)
     - daylight_mid_peak_times: Orari luce semi-picco (opzionale)
     - daylight_off_peak_times: Orari luce fuori picco (opzionale)
+    - forced_charge_times / forced_discharge_times (e varianti _non_workday,
+      daylight_): fasce di carica/scarica forzata "22:30-23:30 10% 7.6kW"
+      (firmware V1.3.8). Se assenti restano quelle attuali
     - active_week: Giorni lavorativi [1-7] (opzionale, default [1,2,3,4,5])
     - active_week_non_workday: Giorni non lavorativi (opzionale, default [6,7])
     - daylight_active_week: Giorni luce lavorativi (opzionale, default [1,2,3,4,5])
@@ -255,8 +315,22 @@ async def async_set_tou_schedule(hass: HomeAssistant, call):
         for param, api_key in TOU_LIST_PARAMS.items()
     }
 
+    forced = {}
+    if any(param in call.data for param in FORCED_PARAMS):
+        if not forced_supported(coordinator.data.get("switch_mode")):
+            raise ServiceValidationError(
+                "Questo EP Cube non ha le fasce di carica/scarica forzata (servono il "
+                "firmware V1.3.8 o successivo e la Tariffazione dell'app EU)"
+            )
+        for param, (block, kind) in FORCED_PARAMS.items():
+            if param in call.data:
+                forced[FORCED_FLAT_KEYS[block][kind]] = normalize_forced_list(
+                    param, call.data[param]
+                )
+
     overrides = {
         **lists,
+        **forced,
         "activeWeek": [str(d) for d in call.data.get("active_week", [1, 2, 3, 4, 5])],
         "activeWeekNonWorkDay": [str(d) for d in call.data.get("active_week_non_workday", [6, 7])],
         "dayLightActiveWeek": [str(d) for d in call.data.get("daylight_active_week", [1, 2, 3, 4, 5])],
@@ -358,4 +432,17 @@ TOU_LIST_PARAMS = {
     "daylight_peak_times": "dayLightPeakTimeList",
     "daylight_mid_peak_times": "dayLightMidPeakTimeList",
     "daylight_off_peak_times": "dayLightOffPeakTimeList",
+}
+
+# Parametri delle fasce di carica/scarica forzata -> (blocco, tipo).
+# Diversamente dalle fasce di prezzo, se assenti restano quelle attuali
+FORCED_PARAMS = {
+    "forced_charge_times": ("weekdaySchedule", FORCED_CHARGE),
+    "forced_discharge_times": ("weekdaySchedule", FORCED_DISCHARGE),
+    "forced_charge_times_non_workday": ("weekendSchedule", FORCED_CHARGE),
+    "forced_discharge_times_non_workday": ("weekendSchedule", FORCED_DISCHARGE),
+    "daylight_forced_charge_times": ("weekdayScheduleDaylight", FORCED_CHARGE),
+    "daylight_forced_discharge_times": ("weekdayScheduleDaylight", FORCED_DISCHARGE),
+    "daylight_forced_charge_times_non_workday": ("weekendScheduleDaylight", FORCED_CHARGE),
+    "daylight_forced_discharge_times_non_workday": ("weekendScheduleDaylight", FORCED_DISCHARGE),
 }

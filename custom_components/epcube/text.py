@@ -11,9 +11,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .entity import bind_entities_to_entry, tou_slots_supported
+from .payload import FORCED_CHARGE, FORCED_DISCHARGE
 from .tou import (
-    TOU_BANDS, TOU_TEXT_PATTERN, async_save_band, band_slots, pending_prices,
-    text_to_tou_list, tou_list_price, tou_list_to_text,
+    FORCED_TEXT_PATTERN, TOU_BANDS, TOU_TEXT_PATTERN, async_save_band, async_save_forced,
+    band_slots, forced_available, forced_list_to_text, forced_slots, pending_prices,
+    text_to_forced_list, text_to_tou_list, tou_list_price, tou_list_to_text,
 )
 
 ICONS = {"peak": "mdi:cash-plus", "midpeak": "mdi:cash", "offpeak": "mdi:cash-minus"}
@@ -21,7 +23,9 @@ ICONS = {"peak": "mdi:cash-plus", "midpeak": "mdi:cash", "offpeak": "mdi:cash-mi
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-    entities = [EpCubeTouText(coordinator, entry, band) for band in TOU_BANDS]
+    entities = [EpCubeTouText(coordinator, entry, band) for band in TOU_BANDS] + [
+        EpCubeForcedText(coordinator, entry, kind) for kind in (FORCED_CHARGE, FORCED_DISCHARGE)
+    ]
     bind_entities_to_entry(entities, entry)
     async_add_entities(entities, True)
 
@@ -66,3 +70,45 @@ class EpCubeTouText(CoordinatorEntity, TextEntity):
             price = pending_prices(self.hass, self.entry).get(self._band)
         slots = text_to_tou_list(self.name or self._band, value, price)
         await async_save_band(self.hass, self.entry, self.coordinator, self._band, slots)
+
+
+FORCED_ICONS = {FORCED_CHARGE: "mdi:battery-arrow-up", FORCED_DISCHARGE: "mdi:battery-arrow-down"}
+
+
+class EpCubeForcedText(CoordinatorEntity, TextEntity):
+    """Fasce di carica o scarica forzata nei giorni feriali (firmware V1.3.8).
+
+    Formato "22:30-23:30 10% 7.6kW": orari, SoC a cui la fascia si ferma,
+    potenza. Valgono solo in modalità Tariffazione, come nell'app.
+    """
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_max = 255
+    _attr_pattern = FORCED_TEXT_PATTERN
+
+    def __init__(self, coordinator, entry, kind):
+        super().__init__(coordinator)
+        self.entry = entry
+        self._kind = kind
+        self._attr_translation_key = f"tou_forced_{kind}_times"
+        self._attr_icon = FORCED_ICONS[kind]
+        self._attr_unique_id = f"epcube_tou_forced_{kind}_times_text"
+        self._attr_device_info = {
+            "identifiers": {("epcube", "epcube_device")},
+            "name": "EPCUBE",
+            "manufacturer": "CanadianSolar",
+            "model": "EPCUBE",
+        }
+
+    @property
+    def available(self):
+        return super().available and forced_available(self.coordinator)
+
+    @property
+    def native_value(self):
+        return forced_list_to_text(forced_slots(self.coordinator)[self._kind])
+
+    async def async_set_value(self, value: str):
+        entries = text_to_forced_list(self.name or self._kind, value)
+        await async_save_forced(self.hass, self.entry, self.coordinator, self._kind, entries)

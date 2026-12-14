@@ -1447,6 +1447,38 @@
       },
       "triphaseauthority": {
         "name": "Autorizzazione Trifase"
+      },
+      "tou_force": {
+        "name": "Carica/scarica forzata TOU",
+        "state": {
+          "none": "Nessuna",
+          "charge": "Carica forzata",
+          "discharge": "Scarica forzata"
+        }
+      },
+      "forcedchargetimelist": {
+        "name": "Fasce carica forzata"
+      },
+      "forceddischargetimelist": {
+        "name": "Fasce scarica forzata"
+      },
+      "forcedchargetimelistnonworkday": {
+        "name": "Fasce carica forzata (non lavorativi)"
+      },
+      "forceddischargetimelistnonworkday": {
+        "name": "Fasce scarica forzata (non lavorativi)"
+      },
+      "daylightforcedchargetimelist": {
+        "name": "Fasce carica forzata ora legale"
+      },
+      "daylightforceddischargetimelist": {
+        "name": "Fasce scarica forzata ora legale"
+      },
+      "daylightforcedchargetimelistnonworkday": {
+        "name": "Fasce carica forzata ora legale (non lavorativi)"
+      },
+      "daylightforceddischargetimelistnonworkday": {
+        "name": "Fasce scarica forzata ora legale (non lavorativi)"
       }
     },
     "binary_sensor": {
@@ -1558,6 +1590,12 @@
       },
       "tou_offpeak_times": {
         "name": "Orari costo basso"
+      },
+      "tou_forced_charge_times": {
+        "name": "Orari carica forzata"
+      },
+      "tou_forced_discharge_times": {
+        "name": "Orari scarica forzata"
       }
     },
     "button": {
