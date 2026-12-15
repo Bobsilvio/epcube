@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.10.0
 
 ### Added
 - **Forced charge/discharge windows** (#37): firmware V1.3.8 adds forced
@@ -17,11 +17,23 @@
   The windows are written in the structured plan, and in the flat lists only
   on gateways that have them.
 - **`epcube.tou_force_charge` / `epcube.tou_force_discharge`**: charge from
-  the grid or discharge to the grid now, for a duration, at a given power and
-  down/up to a SoC. They add a forced window to today's plan, switch to Time
-  of use and restore the previous plan and mode when they end (persisted
-  across restarts); `epcube.tou_force_stop` ends early. A **TOU forced
-  charge/discharge** sensor shows the one in progress.
+  the grid or discharge to the grid now, for a duration, at a given power,
+  up to (charge) or down to (discharge) a SoC. They add a forced window to
+  today's plan, switch to Time of use and restore the previous plan and mode
+  when they end (persisted across restarts); `epcube.tou_force_stop` ends
+  early. A **TOU forced charge/discharge** sensor shows the one in progress.
+  Windows cannot cross midnight (they stop at 23:59). These actions are new:
+  if a forced window does not apply on your unit, please open an issue with
+  the diagnostics file.
+
+### Fixed
+- `epcube.check_wallbox_support` no longer reports an older installer
+  firmware as available (V1.3.0 with V1.3.8 installed): versions are compared
+  numerically, as in the firmware update entity.
+
+### Docs
+- README and TOU examples updated for the current features, forced windows
+  included.
 
 ## v1.9.1
 
