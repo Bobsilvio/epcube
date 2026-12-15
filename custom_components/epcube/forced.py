@@ -38,6 +38,8 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 RESTORE_RETRY = timedelta(minutes=5)
 TOU = "2"
+# Come l'editor dell'app (e MAX_TOU_SLOTS in tou.py)
+MAX_FORCED_SLOTS = 3
 
 
 @dataclass(slots=True)
@@ -194,6 +196,11 @@ class TouForceManager:
             for other in (FORCED_CHARGE, FORCED_DISCHARGE):
                 entries = [e for e in forced_now[other] if not _overlaps(e, start, end)]
                 if other == kind:
+                    if len(entries) >= MAX_FORCED_SLOTS:
+                        raise ServiceValidationError(
+                            f"Ci sono già {MAX_FORCED_SLOTS} fasce forzate di questo tipo oggi: "
+                            "il piano non ne accetta altre, togline una"
+                        )
                     entries.append(forced_entry(start, end, soc, power))
                 overrides[FORCED_FLAT_KEYS[block][other]] = entries
             for key in band_keys:

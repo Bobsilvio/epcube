@@ -152,7 +152,9 @@ Il firmware V1.3.8 aggiunge due tipi di fascia al piano della Tariffazione: **ca
 |---|---|
 | **Orari carica forzata**, **Orari scarica forzata** | Fasce dei giorni feriali, es. `02:00-05:00 100% 3kW, 13:00-14:00 80% 2kW`: orari, SoC a cui la fascia si ferma, potenza |
 
-Per weekend e ora legale usa `epcube.set_tou_schedule` con `forced_charge_times`, `forced_discharge_times` e le varianti `_non_workday` / `daylight_`, stesso formato. I campi omessi tengono le fasce attuali; `[]` le cancella. Sui gateway senza queste fasce le entità sono non disponibili.
+La potenza è l'uscita **totale** della batteria: in scarica forzata prima si alimenta la casa, il resto va in rete.
+
+Per weekend e ora legale usa `epcube.set_tou_schedule` con `forced_charge_times`, `forced_discharge_times` e le varianti `_non_workday` / `daylight_`: stesso formato, oppure `"17:00_18:00_20|2.0"` (SoC|potenza; va bene anche `"17:00_18:00_0|20|2.0"`, come lo rilegge il gateway). Al massimo **3 fasce** per tipo. I campi omessi tengono le fasce attuali; `[]` le cancella. Sui gateway senza queste fasce le entità sono non disponibili.
 
 ### Leggere la programmazione
 

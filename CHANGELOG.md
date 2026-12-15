@@ -9,7 +9,11 @@
   **Forced discharge hours** text entities for weekdays
   (`02:00-05:00 100% 3kW`), and `forced_charge_times` /
   `forced_discharge_times` (+ `_non_workday`, `daylight_`) in
-  `epcube.set_tou_schedule`. Fields left out keep their current windows.
+  `epcube.set_tou_schedule`, also as `"17:00_18:00_20|2.0"` (SoC|power,
+  the format of #38) or as the gateway reads it back
+  (`"17:00_18:00_0|20|2.0"`). Up to 3 windows per type. Power is the
+  battery's total output (house first, the rest to the grid: measured by
+  @adamplayfair in #38). Fields left out keep their current windows.
   The windows are written in the structured plan, and in the flat lists only
   on gateways that have them.
 - **`epcube.tou_force_charge` / `epcube.tou_force_discharge`**: charge from

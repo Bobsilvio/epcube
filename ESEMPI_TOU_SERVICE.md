@@ -215,7 +215,7 @@ action: epcube.clear_battery_override
 
 ## Carica e scarica forzata (firmware V1.3.8)
 
-Fasce del piano della Tariffazione in cui la batteria carica (anche dalla rete) o scarica (anche verso la rete) fino a un SoC, a una potenza in kW. Formato: `"HH:MM-HH:MM SoC% potenzakW"`, oppure `"HH:MM_HH:MM_soc_potenza"`. Valgono solo in modalità Tariffazione.
+Fasce del piano della Tariffazione in cui la batteria carica (anche dalla rete) o scarica (anche verso la rete) fino a un SoC, a una potenza in kW. Formato: `"HH:MM-HH:MM SoC% potenzakW"`, oppure `"HH:MM_HH:MM_soc|potenza"` (anche `"HH:MM_HH:MM_prezzo|soc|potenza"`, come lo rilegge il gateway). Al massimo 3 fasce per tipo. La potenza è l'uscita totale della batteria: in scarica prima la casa, il resto in rete. Valgono solo in modalità Tariffazione.
 
 ### Fasce fisse nel piano
 

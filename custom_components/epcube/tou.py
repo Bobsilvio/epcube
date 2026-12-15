@@ -163,8 +163,10 @@ async def async_save_band(hass, entry, coordinator, band, slots):
 
 # Fasce di carica/scarica forzata (firmware V1.3.8): orari, SoC a cui la fascia
 # si ferma e potenza in kW. In Home Assistant si scrivono così:
-# "22:30-23:30 10% 7.6kW, 02:00-04:00 100% 3kW"; nel servizio vale anche
-# "22:30_23:30_10_7.6". Il formato dell'API è in payload.py.
+# "22:30-23:30 10% 7.6kW, 02:00-04:00 100% 3kW"; nel servizio valgono anche
+# "22:30_23:30_10|7.6", "22:30_23:30_0|10|7.6" (come lo rilegge il gateway) e
+# "22:30_23:30_10_7.6". Al massimo 3 fasce per tipo, come le altre.
+# Il formato dell'API è in payload.py.
 MAX_FORCED_POWER = 20  # kW, solo per scartare errori di battitura (W invece di kW)
 
 _FORCED_TEXT = re.compile(
@@ -173,7 +175,7 @@ _FORCED_TEXT = re.compile(
     re.IGNORECASE,
 )
 _FORCED_WINDOW = r"\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s+\d{1,3}\s*%\s+\d+(?:[.,]\d+)?\s*[kK][wW]\s*"
-FORCED_TEXT_PATTERN = rf"^(|{_FORCED_WINDOW}(,{_FORCED_WINDOW})*)$"
+FORCED_TEXT_PATTERN = rf"^(|{_FORCED_WINDOW}(,{_FORCED_WINDOW}){{0,{MAX_TOU_SLOTS - 1}}})$"
 
 
 def _minutes(value):
@@ -181,12 +183,27 @@ def _minutes(value):
     return int(hours) * 60 + int(minutes)
 
 
+def _pipe_to_text(chunk):
+    """"HH:MM_HH:MM_soc|potenza" o, come lo rilegge il gateway,
+    "HH:MM_HH:MM_prezzo|soc|potenza" -> "HH:MM-HH:MM soc% potenzakW"."""
+    fields = chunk.strip().split("_", 2)
+    if len(fields) != 3 or "|" not in fields[2]:
+        return chunk
+    parts = [part.strip() for part in fields[2].split("|")]
+    if len(parts) == 3:
+        parts = parts[1:]
+    if len(parts) != 2:
+        return chunk
+    return f"{fields[0]}-{fields[1]} {parts[0]}% {parts[1]}kW"
+
+
 def _forced_slot(name, chunk):
-    match = _FORCED_TEXT.fullmatch(chunk.strip())
+    match = _FORCED_TEXT.fullmatch(_pipe_to_text(chunk).strip())
     if not match:
         raise ServiceValidationError(
             f"{name}: non capisco '{chunk}'. Scrivi le fasce così: "
-            "22:30-23:30 10% 7.6kW (orari, SoC a cui fermarsi, potenza)"
+            "22:30-23:30 10% 7.6kW (orari, SoC a cui fermarsi, potenza) "
+            "oppure 22:30_23:30_10|7.6"
         )
     start, end, soc, power = match.groups()
     start = f"{int(start.split(':')[0]):02d}:{start.split(':')[1]}"
@@ -212,6 +229,13 @@ def _forced_slot(name, chunk):
     return start, end, soc, power
 
 
+def _check_count(name, slots):
+    if len(slots) > MAX_TOU_SLOTS:
+        raise ServiceValidationError(
+            f"{name}: al massimo {MAX_TOU_SLOTS} fasce, come nell'app EP Cube"
+        )
+
+
 def _check_overlaps(name, slots):
     ordered = sorted(slots, key=lambda slot: _minutes(slot[0]))
     for before, after in zip(ordered, ordered[1:]):
@@ -226,13 +250,14 @@ def text_to_forced_list(name, text):
     # Virgola fra le fasce, ma anche virgola decimale nella potenza ("2,5kW")
     chunks = re.split(r",\s*(?=\d{1,2}:\d{2})", text or "")
     slots = [_forced_slot(name, chunk) for chunk in chunks if chunk.strip()]
+    _check_count(name, slots)
     _check_overlaps(name, slots)
     return [forced_entry(*slot) for slot in slots]
 
 
 def normalize_forced_list(name, entries):
-    """Parametro del servizio: lista di "22:30-23:30 10% 7.6kW" / "22:30_23:30_10_7.6"
-    o di oggetti {start, end, soc, power}."""
+    """Parametro del servizio: lista di "22:30-23:30 10% 7.6kW", "22:30_23:30_10|7.6",
+    "22:30_23:30_0|10|7.6", "22:30_23:30_10_7.6" o di oggetti {start, end, soc, power}."""
     if isinstance(entries, str):
         return text_to_forced_list(name, entries)
     chunks = []
@@ -246,6 +271,7 @@ def normalize_forced_list(name, entries):
                 ) from err
         chunks.append(str(entry))
     slots = [_forced_slot(name, chunk) for chunk in chunks]
+    _check_count(name, slots)
     _check_overlaps(name, slots)
     return [forced_entry(*slot) for slot in slots]
 

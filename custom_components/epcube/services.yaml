@@ -104,8 +104,11 @@ set_tou_schedule:
       name: Carica Forzata (Giorni Lavorativi)
       description: >
         Fasce di carica forzata, giorni lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["02:00-05:00 100% 3kW"]'
       required: false
       selector:
@@ -114,8 +117,11 @@ set_tou_schedule:
       name: Scarica Forzata (Giorni Lavorativi)
       description: >
         Fasce di scarica forzata, giorni lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["18:00-19:00 20% 5kW"]'
       required: false
       selector:
@@ -124,8 +130,11 @@ set_tou_schedule:
       name: Carica Forzata (Non Lavorativi)
       description: >
         Fasce di carica forzata, giorni non lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["02:00-05:00 100% 3kW"]'
       required: false
       selector:
@@ -134,8 +143,11 @@ set_tou_schedule:
       name: Scarica Forzata (Non Lavorativi)
       description: >
         Fasce di scarica forzata, giorni non lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["18:00-19:00 20% 5kW"]'
       required: false
       selector:
@@ -144,8 +156,11 @@ set_tou_schedule:
       name: Carica Forzata - Ora Legale (Lavorativi)
       description: >
         Fasce di carica forzata per ora legale, giorni lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["02:00-05:00 100% 3kW"]'
       required: false
       selector:
@@ -154,8 +169,11 @@ set_tou_schedule:
       name: Scarica Forzata - Ora Legale (Lavorativi)
       description: >
         Fasce di scarica forzata per ora legale, giorni lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["18:00-19:00 20% 5kW"]'
       required: false
       selector:
@@ -164,8 +182,11 @@ set_tou_schedule:
       name: Carica Forzata - Ora Legale (Non Lavorativi)
       description: >
         Fasce di carica forzata per ora legale, giorni non lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["02:00-05:00 100% 3kW"]'
       required: false
       selector:
@@ -174,8 +195,11 @@ set_tou_schedule:
       name: Scarica Forzata - Ora Legale (Non Lavorativi)
       description: >
         Fasce di scarica forzata per ora legale, giorni non lavorativi (firmware V1.3.8).
-        Formato: "HH:MM-HH:MM SoC% potenzakW", il SoC è il livello a cui la
-        fascia si ferma. Se omesso restano le fasce attuali; [] le cancella.
+        Formato: "HH:MM-HH:MM SoC% potenzakW" oppure "HH:MM_HH:MM_soc|potenza"
+        (accettato anche "HH:MM_HH:MM_prezzo|soc|potenza", come lo rilegge il
+        gateway). Il SoC è il livello a cui la fascia si ferma, la potenza è
+        l'uscita totale della batteria in kW. Al massimo 3 fasce.
+        Se omesso restano le fasce attuali; [] le cancella.
       example: '["18:00-19:00 20% 5kW"]'
       required: false
       selector:

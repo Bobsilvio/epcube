@@ -152,7 +152,9 @@ Firmware V1.3.8 adds two window types to the Time of use plan: **forced charge**
 |---|---|
 | **Forced charge hours**, **Forced discharge hours** | Weekday windows, e.g. `02:00-05:00 100% 3kW, 13:00-14:00 80% 2kW`: hours, SoC where the window stops, power |
 
-For weekend and DST plans use `epcube.set_tou_schedule` with `forced_charge_times`, `forced_discharge_times` and their `_non_workday` / `daylight_` variants, same format. Fields you leave out keep their current windows; `[]` clears them. The entities are unavailable on gateways without these windows.
+The power is the battery's **total** output: in a forced discharge the house is supplied first and the rest goes to the grid.
+
+For weekend and DST plans use `epcube.set_tou_schedule` with `forced_charge_times`, `forced_discharge_times` and their `_non_workday` / `daylight_` variants: same format, or `"17:00_18:00_20|2.0"` (SoC|power; the gateway's read-back `"17:00_18:00_0|20|2.0"` works too). Up to **3 windows** per type. Fields you leave out keep their current windows; `[]` clears them. The entities are unavailable on gateways without these windows.
 
 ### Reading the schedule
 
