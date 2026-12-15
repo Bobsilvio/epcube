@@ -156,6 +156,86 @@ set_tou_schedule:
       required: false
       selector:
         boolean:
+    forced_discharge_times:
+      name: Scarica Forzata (Giorni Lavorativi)
+      description: >
+        Scarica forzata verso casa/rete per i giorni lavorativi (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["17:00_18:00_20|2.0"]'
+      required: false
+      selector:
+        object:
+    forced_discharge_times_non_workday:
+      name: Scarica Forzata (Giorni Festivi/Weekend)
+      description: >
+        Scarica forzata per i giorni festivi/weekend (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["17:00_18:00_20|2.0"]'
+      required: false
+      selector:
+        object:
+    forced_charge_times:
+      name: Carica Forzata (Giorni Lavorativi)
+      description: >
+        Carica forzata per i giorni lavorativi (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["02:00_04:00_100|3.0"]'
+      required: false
+      selector:
+        object:
+    forced_charge_times_non_workday:
+      name: Carica Forzata (Giorni Festivi/Weekend)
+      description: >
+        Carica forzata per i giorni festivi/weekend (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["02:00_04:00_100|3.0"]'
+      required: false
+      selector:
+        object:
+    daylight_forced_discharge_times:
+      name: Scarica Forzata - Ora Legale (Lavorativi)
+      description: >
+        Come forced_discharge_times, per il piano ora legale (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["17:00_18:00_20|2.0"]'
+      required: false
+      selector:
+        object:
+    daylight_forced_discharge_times_non_workday:
+      name: Scarica Forzata - Ora Legale (Festivi)
+      description: >
+        Come forced_discharge_times_non_workday, per il piano ora legale (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["17:00_18:00_20|2.0"]'
+      required: false
+      selector:
+        object:
+    daylight_forced_charge_times:
+      name: Carica Forzata - Ora Legale (Lavorativi)
+      description: >
+        Come forced_charge_times, per il piano ora legale (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["02:00_04:00_100|3.0"]'
+      required: false
+      selector:
+        object:
+    daylight_forced_charge_times_non_workday:
+      name: Carica Forzata - Ora Legale (Festivi)
+      description: >
+        Come forced_charge_times_non_workday, per il piano ora legale (firmware V1.3.8). Formato "HH:MM_HH:MM_soc|potenza":
+        SoC (%) a cui fermarsi e potenza in kW. Se omesso le fasce restano invariate;
+        lista vuota [] = cancella.
+      example: '["02:00_04:00_100|3.0"]'
+      required: false
+      selector:
+        object:
 
 set_operating_mode:
   name: Cambia Modalità Operativa

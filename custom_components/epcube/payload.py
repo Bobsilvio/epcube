@@ -78,7 +78,11 @@ def build_switch_mode_payload(data, work_status=None, only_save="0", current=Non
 
     payload.update(overrides)
     if any(isinstance(payload.get(block), dict) for block in SCHEDULE_BLOCKS):
-        _sync_schedule_blocks(payload, _uses_pipe_format(current or {}))
+        _sync_schedule_blocks(
+            payload,
+            _uses_pipe_format(current or {}),
+            forced_changed={key for key in overrides if key in FORCED_FLAT_KEYS},
+        )
     return payload
 
 
@@ -106,6 +110,25 @@ SCHEDULE_BLOCKS = {
     ),
 }
 BLOCK_LISTS = ("peakTimeList", "midPeakTimeList", "offPeakTimeList")
+
+# Fasce forzate (firmware V1.3.8): carica/scarica forzata a potenza fissa fino a un SoC.
+# Liste piatte "HH:MM_HH:MM_prezzo|soc|potenza" (es. "17:00_18:00_0|5|2.0") e, nei
+# blocchi strutturati, {startTime, endTime, soc, power}.
+# blocco -> (lista piatta carica forzata, lista piatta scarica forzata)
+FORCED_SCHEDULE_LISTS = {
+    "weekdaySchedule": ("forcedChargeTimeList", "forcedDischargeTimeList"),
+    "weekendSchedule": (
+        "forcedChargeTimeListNonWorkDay", "forcedDischargeTimeListNonWorkDay",
+    ),
+    "weekdayScheduleDaylight": (
+        "dayLightForcedChargeTimeList", "dayLightForcedDischargeTimeList",
+    ),
+    "weekendScheduleDaylight": (
+        "dayLightForcedChargeTimeListNonWorkDay", "dayLightForcedDischargeTimeListNonWorkDay",
+    ),
+}
+FORCED_BLOCK_LISTS = ("forcedChargeList", "forcedDischargeList")
+FORCED_FLAT_KEYS = {key for keys in FORCED_SCHEDULE_LISTS.values() for key in keys}
 
 
 def _end_time(start, end):
@@ -171,7 +194,33 @@ def _has_price(block):
     )
 
 
-def _sync_schedule_blocks(payload, pipe_format):
+def _forced_slots(entries):
+    """Fasce forzate piatte -> (lista piatta, fasce strutturate {startTime, endTime, soc, power})."""
+    flat, slots = [], []
+    for entry in entries or []:
+        fields = str(entry).split("_", 2)
+        if len(fields) < 3 or not fields[0] or not fields[1]:
+            continue
+        start, end = fields[0], _end_time(fields[0], fields[1])
+        if start == end:
+            continue
+        parts = fields[2].split("|")
+        if len(parts) == 2:
+            parts = ["0", *parts]
+        if len(parts) != 3:
+            continue
+        price, soc, power = parts
+        flat.append(f"{start}_{end}_{price or 0}|{soc}|{power}")
+        slots.append({
+            "startTime": start,
+            "endTime": end,
+            "soc": int(float(soc or 0)),
+            "power": float(power or 0),
+        })
+    return flat, slots
+
+
+def _sync_schedule_blocks(payload, pipe_format, forced_changed=frozenset()):
     for block, (flat_keys, week_key) in SCHEDULE_BLOCKS.items():
         current = payload.get(block)
         if not isinstance(current, dict):
@@ -192,5 +241,9 @@ def _sync_schedule_blocks(payload, pipe_format):
             )
         if week_key in payload:
             rebuilt["activeWeek"] = [int(d) for d in payload[week_key] if str(d).isdigit()]
-        # forcedChargeList/forcedDischargeList: non gestite da Home Assistant, restano invariate
+        # forcedChargeList/forcedDischargeList: ricostruite solo se la lista piatta
+        # corrispondente è stata passata esplicitamente; altrimenti restano invariate
+        for flat_key, block_key in zip(FORCED_SCHEDULE_LISTS[block], FORCED_BLOCK_LISTS):
+            if flat_key in forced_changed:
+                payload[flat_key], rebuilt[block_key] = _forced_slots(payload[flat_key])
         payload[block] = rebuilt

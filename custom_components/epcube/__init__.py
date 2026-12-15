@@ -13,7 +13,7 @@ from .entity import tou_slots_supported
 from .auth import async_refresh_token, has_credentials, InvalidCredentials
 from .wallbox import async_check_wallbox_support
 from .override import OverrideManager, CHARGE, DISCHARGE, HOLD
-from .tou import normalize_tou_list
+from .tou import normalize_forced_list, normalize_tou_list
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from datetime import timedelta, datetime
@@ -237,6 +237,9 @@ async def async_set_tou_schedule(hass: HomeAssistant, call):
     - allow_charging_from_grid: Permetti ricarica da rete 0/1 (opzionale, default: valore attuale)
     - daylight_saving_time: Ora legale true/false (opzionale, default false)
     - switch_to_mode: Passare a modalità Tariffazione (opzionale, default false)
+    - forced_charge_times / forced_discharge_times (+ _non_workday, daylight_...):
+      fasce forzate "HH:MM_HH:MM_soc|potenza" (firmware V1.3.8). Se assenti restano
+      invariate; lista vuota = cancella
     """
 
     coordinator, config_entry = _get_entry_coordinator(hass, call.data.get("entry_id"))
@@ -253,6 +256,15 @@ async def async_set_tou_schedule(hass: HomeAssistant, call):
     lists = {
         api_key: normalize_tou_list(param, call.data.get(param, []))
         for param, api_key in TOU_LIST_PARAMS.items()
+    }
+
+    # Fasce forzate (firmware V1.3.8): a differenza delle altre liste, quelle non
+    # passate restano invariate, così chi usa il servizio senza conoscerle non
+    # cancella le fasce forzate impostate dall'app. Lista vuota = cancella.
+    lists |= {
+        api_key: normalize_forced_list(param, call.data.get(param))
+        for param, api_key in FORCED_LIST_PARAMS.items()
+        if param in call.data and call.data.get(param) is not None
     }
 
     overrides = {
@@ -358,4 +370,16 @@ TOU_LIST_PARAMS = {
     "daylight_peak_times": "dayLightPeakTimeList",
     "daylight_mid_peak_times": "dayLightMidPeakTimeList",
     "daylight_off_peak_times": "dayLightOffPeakTimeList",
+}
+
+# Fasce forzate set_tou_schedule -> campi di switchMode (firmware V1.3.8)
+FORCED_LIST_PARAMS = {
+    "forced_charge_times": "forcedChargeTimeList",
+    "forced_discharge_times": "forcedDischargeTimeList",
+    "forced_charge_times_non_workday": "forcedChargeTimeListNonWorkDay",
+    "forced_discharge_times_non_workday": "forcedDischargeTimeListNonWorkDay",
+    "daylight_forced_charge_times": "dayLightForcedChargeTimeList",
+    "daylight_forced_discharge_times": "dayLightForcedDischargeTimeList",
+    "daylight_forced_charge_times_non_workday": "dayLightForcedChargeTimeListNonWorkDay",
+    "daylight_forced_discharge_times_non_workday": "dayLightForcedDischargeTimeListNonWorkDay",
 }

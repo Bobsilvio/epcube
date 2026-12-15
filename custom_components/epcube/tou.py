@@ -63,6 +63,54 @@ def normalize_tou_list(name, entries):
     return normalized
 
 
+def normalize_forced_list(name, entries):
+    """Fasce forzate "HH:MM_HH:MM_soc|potenza" o "HH:MM_HH:MM_prezzo|soc|potenza".
+
+    soc: SoC (%) a cui la carica/scarica forzata si ferma; potenza in kW.
+    Restituisce il formato del gateway "HH:MM_HH:MM_prezzo|soc|potenza"
+    (es. "17:00_18:00_0|5|2.0"). Lista vuota = nessuna fascia forzata.
+    """
+    entries = list(entries or [])
+    if len(entries) > MAX_TOU_SLOTS:
+        raise ServiceValidationError(
+            f"{name}: al massimo {MAX_TOU_SLOTS} fasce, come nell'app EP Cube"
+        )
+    normalized = []
+    for entry in entries:
+        match = _TOU_ENTRY.match(str(entry).strip())
+        if not match or not match.group(5):
+            raise ServiceValidationError(
+                f"Fascia forzata non valida in {name}: '{entry}'. "
+                "Formato richiesto: 'HH:MM_HH:MM_soc|potenza' (es. '17:00_18:00_20|2.0')"
+            )
+        h1, m1, h2, m2, value = match.groups()
+        if int(h1) > 24 or int(h2) > 24 or int(m1) > 59 or int(m2) > 59:
+            raise ServiceValidationError(f"Orario non valido in {name}: '{entry}'")
+        start, end = f"{int(h1):02d}:{m1}", f"{int(h2):02d}:{m2}"
+        if start == end or (end < start and end not in ("00:00", "24:00")):
+            raise ServiceValidationError(
+                f"{name}: '{entry}' deve finire dopo l'inizio, nello stesso giorno"
+            )
+        parts = value.strip().replace(",", ".").split("|")
+        if len(parts) == 2:
+            parts = ["0", *parts]
+        try:
+            if len(parts) != 3:
+                raise ValueError
+            price, soc, power = float(parts[0] or 0), float(parts[1]), float(parts[2])
+        except ValueError as err:
+            raise ServiceValidationError(
+                f"Fascia forzata non valida in {name}: '{entry}'. "
+                "Formato richiesto: 'HH:MM_HH:MM_soc|potenza' (es. '17:00_18:00_20|2.0')"
+            ) from err
+        if not 0 <= soc <= 100 or soc != int(soc):
+            raise ServiceValidationError(f"{name}: SoC '{parts[1]}' deve essere un intero 0-100")
+        if power <= 0:
+            raise ServiceValidationError(f"{name}: la potenza (kW) deve essere maggiore di zero")
+        normalized.append(f"{start}_{end}_{price:g}|{int(soc)}|{float(power)}")
+    return normalized
+
+
 # Formato delle caselle di testo, controllato già dal frontend di Home
 # Assistant: fino a MAX_TOU_SLOTS fasce "HH:MM-HH:MM" separate da virgola
 _WINDOW = r"\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s*"
